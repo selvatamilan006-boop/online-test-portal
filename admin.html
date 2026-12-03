@@ -3,65 +3,265 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>School Admin Dashboard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>School Admin | Examination Portal</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="config.js"></script>
 
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f3f5f9;color:#172033}
-header{background:#172033;color:white;padding:15px 22px;display:flex;align-items:center;justify-content:space-between;gap:15px}
-.brand{display:flex;align-items:center;gap:13px}
-.logo{width:48px;height:48px;object-fit:contain;background:white;border-radius:7px;padding:3px}
-header h2{font-size:19px;margin:0}
-header small{color:#cbd5e1}
-button{cursor:pointer;border:0;border-radius:6px;padding:10px 15px;font-weight:bold}
-.logout{background:#e74c3c;color:white}
-.container{max-width:1200px;margin:25px auto;padding:0 17px}
-.school-info{background:white;padding:20px;border-radius:10px;margin-bottom:20px;box-shadow:0 2px 10px #00000008}
-.school-info h2{margin:0 0 7px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px;margin-bottom:22px}
-.stat,.panel{background:white;padding:20px;border-radius:10px;box-shadow:0 2px 10px #00000008}
-.stat h3{font-size:14px;color:#667085;margin:0 0 10px}
-.stat strong{font-size:29px}
-.panel{margin-bottom:22px}
-.panel h3{margin:0 0 16px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:6px}
-.field input,.field select,.field textarea{
-width:100%;padding:11px;border:1px solid #d0d5dd;border-radius:6px;font-size:14px;font-family:inherit
+:root{
+ --navy:#14263d;
+ --blue:#2563eb;
+ --green:#15803d;
+ --red:#dc2626;
+ --bg:#f1f5f9;
+ --border:#dce3ec;
+ --muted:#64748b;
 }
-.field textarea{min-height:75px;resize:vertical}
-.full{grid-column:1/-1}
-.primary{background:#2459d3;color:white;margin-top:15px}
-.secondary{background:#e8eefc;color:#244da5}
-.danger{background:#fee4e2;color:#b42318}
-.message{display:none;padding:12px;border-radius:6px;margin:12px 0;white-space:pre-wrap;font-size:14px}
-.success{display:block;background:#dcfae6;color:#067647}
-.error{display:block;background:#fee4e2;color:#b42318}
-.muted{font-size:13px;color:#667085}
-.exam-card{border:1px solid #e4e7ec;border-radius:8px;padding:15px;margin-top:12px}
-.exam-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.exam-card h4{margin:0 0 8px}
-.exam-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:bold}
-.published{background:#dcfae6;color:#067647}
-.unpublished{background:#f2f4f7;color:#475467}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:500px}
-th,td{padding:11px;text-align:left;border-bottom:1px solid #eaecf0;font-size:13px}
-th{background:#f8fafc}
-.hidden{display:none!important}
-.question-list{padding-left:20px}
-.question-list li{margin:8px 0}
-@media(max-width:650px){
- header{padding:13px}
- header h2{font-size:16px}
- .grid{grid-template-columns:1fr}
- .full{grid-column:auto}
- .container{margin:15px auto}
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:var(--bg);
+ color:#172033;
+ font-family:Arial,system-ui,sans-serif;
+}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+header{
+ position:fixed;
+ top:0;left:0;right:0;
+ height:76px;
+ background:var(--navy);
+ color:white;
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ padding:12px 24px;
+ z-index:100;
+}
+.brand{display:flex;align-items:center;gap:14px}
+.brand img{
+ width:48px;height:48px;
+ background:white;
+ object-fit:contain;
+ border-radius:8px;
+}
+.brand-name{font-size:19px;font-weight:750}
+.small{font-size:12px}
+.muted{color:var(--muted);font-size:13px}
+.sidebar{
+ position:fixed;
+ top:76px;bottom:0;left:0;
+ width:235px;
+ background:white;
+ border-right:1px solid var(--border);
+ padding:18px 12px;
+ overflow-y:auto;
+}
+.nav{
+ width:100%;
+ border:0;
+ background:transparent;
+ text-align:left;
+ padding:13px;
+ border-radius:8px;
+ color:#334155;
+ font-size:14px;
+ margin-bottom:5px;
+}
+.nav:hover,.nav.active{
+ background:#eaf1ff;
+ color:var(--blue);
+ font-weight:700;
+}
+main{
+ margin-left:235px;
+ padding:100px 24px 30px;
+}
+h1{font-size:26px;margin:0 0 18px}
+h2{font-size:20px;margin-top:0}
+h3{font-size:16px}
+.card{
+ background:white;
+ border:1px solid var(--border);
+ border-radius:12px;
+ padding:20px;
+ margin-bottom:18px;
+ box-shadow:0 3px 12px #00000006;
+}
+.grid{
+ display:grid;
+ grid-template-columns:repeat(4,1fr);
+ gap:15px;
+ margin-bottom:20px;
+}
+.stat{
+ background:white;
+ border:1px solid var(--border);
+ padding:20px;
+ border-radius:12px;
+}
+.stat strong{
+ display:block;
+ font-size:29px;
+ margin-top:10px;
+ color:var(--navy);
+}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.field{flex:1;min-width:180px}
+label{
+ display:block;
+ font-size:13px;
+ font-weight:700;
+ margin:12px 0 7px;
+}
+input,textarea,select{
+ width:100%;
+ padding:11px;
+ border:1px solid #cbd5e1;
+ border-radius:8px;
+ background:white;
+ color:#172033;
+}
+textarea{min-height:100px;resize:vertical}
+input:focus,textarea:focus,select:focus{
+ outline:2px solid #bfdbfe;
+ border-color:var(--blue);
+}
+.btn{
+ border:0;
+ background:var(--blue);
+ color:white;
+ padding:10px 15px;
+ border-radius:7px;
+ font-size:13px;
+ font-weight:700;
+}
+.btn.secondary{background:#e2e8f0;color:#172033}
+.btn.success{background:var(--green)}
+.btn.danger{background:var(--red)}
+.actions{
+ display:flex;
+ flex-wrap:wrap;
+ gap:7px;
+ margin-top:12px;
+}
+.table-wrap{overflow:auto}
+table{
+ width:100%;
+ border-collapse:collapse;
+ font-size:13px;
+}
+th,td{
+ padding:12px;
+ text-align:left;
+ border-bottom:1px solid var(--border);
+ vertical-align:top;
+}
+th{background:#f8fafc;white-space:nowrap}
+.badge{
+ display:inline-block;
+ padding:5px 9px;
+ border-radius:20px;
+ background:#e2e8f0;
+ font-size:11px;
+ font-weight:700;
+}
+.badge.live{background:#dcfce7;color:#166534}
+.notice{
+ background:#eff6ff;
+ border:1px solid #bfdbfe;
+ padding:14px;
+ border-radius:8px;
+ margin:12px 0;
+ line-height:1.6;
+ font-size:13px;
+}
+.toast{
+ position:fixed;
+ right:20px;
+ bottom:20px;
+ max-width:420px;
+ background:#14263d;
+ color:white;
+ padding:15px 20px;
+ border-radius:10px;
+ z-index:1000;
+ box-shadow:0 5px 25px #0003;
+ white-space:pre-wrap;
+}
+.toast.error{background:#991b1b}
+.question-card{
+ border:1px solid var(--border);
+ border-radius:10px;
+ padding:16px;
+ margin:12px 0;
+}
+.question-text{white-space:pre-wrap;line-height:1.6}
+.option-text{padding:6px 0;white-space:pre-wrap}
+.correct{color:var(--green);font-weight:700}
+.logo-preview{
+ width:100px;height:100px;
+ object-fit:contain;
+ border:1px solid var(--border);
+ border-radius:10px;
+}
+.bar{
+ height:12px;
+ border-radius:8px;
+ background:#e2e8f0;
+ overflow:hidden;
+}
+.bar-fill{height:100%;background:var(--blue)}
+.analytics-item{margin:20px 0}
+.modal{
+ position:fixed;
+ inset:0;
+ background:#0f172a99;
+ z-index:300;
+ display:flex;
+ justify-content:center;
+ align-items:center;
+ padding:20px;
+}
+.modal-body{
+ background:white;
+ border-radius:14px;
+ padding:24px;
+ width:100%;
+ max-width:700px;
+ max-height:90vh;
+ overflow:auto;
+}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:900px){
+ .grid{grid-template-columns:repeat(2,1fr)}
+ .sidebar{width:175px}
+ main{margin-left:175px;padding:95px 12px 20px}
+ .nav{font-size:12px}
+}
+@media(max-width:600px){
+ header{height:72px;padding:10px}
+ .brand-name{font-size:14px}
+ .brand img{width:35px;height:35px}
+ .sidebar{
+  top:72px;bottom:auto;right:0;
+  width:100%;height:55px;
+  display:flex;overflow-x:auto;
+  padding:7px;gap:5px;
+ }
+ .nav{width:auto;white-space:nowrap;margin:0;padding:10px}
+ main{margin-left:0;padding:145px 10px 20px}
+ .card{padding:14px}
+ .stat{padding:13px}
+ .stat strong{font-size:24px}
 }
 </style>
 </head>
@@ -69,558 +269,1477 @@ th{background:#f8fafc}
 <body>
 
 <header>
-    <div class="brand">
-        <img id="headerLogo" class="logo hidden" alt="School logo">
-        <div>
-            <h2 id="headerSchool">School Administrator</h2>
-            <small>Online Examination Portal</small>
-        </div>
-    </div>
-    <button class="logout" id="logoutBtn">Logout</button>
+ <div class="brand">
+  <img id="headerLogo" hidden alt="School logo">
+  <div>
+   <div id="schoolTitle" class="brand-name">School Admin</div>
+   <div class="small">Examination Management System</div>
+  </div>
+ </div>
+ <div style="text-align:right">
+  <div id="adminName" class="small"></div>
+  <button class="btn secondary" onclick="logout()">Logout</button>
+ </div>
 </header>
 
-<main class="container">
+<aside class="sidebar">
+ <button class="nav active" onclick="navigate('dashboard',this)">Dashboard</button>
+ <button class="nav" onclick="newExam(this)">Create Examination</button>
+ <button class="nav" onclick="navigate('exams',this)">Manage Examinations</button>
+ <button class="nav" onclick="navigate('questions',this)">Manage Questions</button>
+ <button class="nav" onclick="navigate('import',this)">PDF / Bulk Import</button>
+ <button class="nav" onclick="navigate('results',this)">Scoreboard</button>
+ <button class="nav" onclick="navigate('analytics',this)">Analytics</button>
+ <button class="nav" onclick="navigate('settings',this)">School Settings</button>
+</aside>
 
-    <section class="school-info">
-        <h2 id="schoolName">Loading school...</h2>
-        <div class="muted" id="adminDetails">Checking administrator account...</div>
-    </section>
+<main>
 
-    <section class="stats">
-        <div class="stat">
-            <h3>Total Examinations</h3>
-            <strong id="totalTests">0</strong>
-        </div>
-        <div class="stat">
-            <h3>Published Examinations</h3>
-            <strong id="publishedTests">0</strong>
-        </div>
-        <div class="stat">
-            <h3>Unpublished Examinations</h3>
-            <strong id="draftTests">0</strong>
-        </div>
-    </section>
+<section id="loading">
+ <div class="card">
+  <h2>Loading administrator dashboard...</h2>
+  <p id="loadingMessage"></p>
+ </div>
+</section>
 
-    <section class="panel">
-        <h3>Create New Examination</h3>
-        <p class="muted">Create an examination for students of your school.</p>
+<section id="dashboard" class="page" hidden>
+ <h1>Dashboard Overview</h1>
+ <div class="grid">
+  <div class="stat">Total Examinations<strong id="dExams">0</strong></div>
+  <div class="stat">Published Exams<strong id="dPublished">0</strong></div>
+  <div class="stat">Submitted Attempts<strong id="dAttempts">0</strong></div>
+  <div class="stat">Average Marks<strong id="dAverage">0</strong></div>
+ </div>
+ <div class="card">
+  <h2>Recent Examinations</h2>
+  <div id="recentExams"></div>
+ </div>
+</section>
 
-        <div id="testMessage" class="message"></div>
+<section id="create" class="page" hidden>
+ <h1 id="examFormTitle">Create Examination</h1>
+ <div class="card">
+  <form id="examForm">
+   <input type="hidden" id="editExamId">
+   <label>Examination Name</label>
+   <input id="examTitle" required maxlength="200">
 
-        <form id="testForm">
-            <div class="grid">
+   <div class="row">
+    <div class="field">
+     <label>Examination Slug</label>
+     <input id="examSlug" required pattern="[a-z0-9_-]+" maxlength="100">
+    </div>
+    <div class="field">
+     <label>School Standard / Class</label>
+     <input id="examStandard" required maxlength="50">
+    </div>
+   </div>
 
-                <div class="field full">
-                    <label>Examination Name *</label>
-                    <input name="title" required placeholder="Example: Unit Test 1">
-                </div>
+   <div class="row">
+    <div class="field">
+     <label>Duration (minutes)</label>
+     <input id="examMinutes" type="number" min="1" max="600" required value="30">
+    </div>
+    <div class="field">
+     <label>Marks per correct answer</label>
+     <input id="examMarks" type="number" min="0.01" step="0.01" required value="1">
+    </div>
+    <div class="field">
+     <label>Negative marks</label>
+     <input id="examNegative" type="number" min="0" step="0.01" required value="0">
+    </div>
+   </div>
 
-                <div class="field">
-                    <label>Standard / Class *</label>
-                    <input name="school_standard" required placeholder="Example: 10th Standard">
-                </div>
+   <label>Scheduled Start Date and Time (IST)</label>
+   <input id="examStart" type="datetime-local">
 
-                <div class="field">
-                    <label>Duration (minutes) *</label>
-                    <input name="minutes" type="number" min="1" required value="60">
-                </div>
+   <div class="notice">
+    Leave the scheduled time empty for an examination that opens immediately when published.
+    Scheduled examinations close automatically at the scheduled start time plus duration.
+   </div>
 
-                <div class="field">
-                    <label>Marks for each correct answer *</label>
-                    <input name="marks" type="number" min="0.01" step="0.01" required value="1">
-                </div>
+   <div class="actions">
+    <button class="btn" type="submit">Save Examination</button>
+    <button class="btn secondary" type="button" onclick="navigate('exams')">Cancel</button>
+   </div>
+  </form>
+ </div>
+</section>
 
-                <div class="field">
-                    <label>Negative marks for each wrong answer</label>
-                    <input name="negative" type="number" min="0" step="0.01" value="0">
-                </div>
+<section id="exams" class="page" hidden>
+ <h1>Manage Examinations</h1>
+ <div class="card">
+  <div class="actions">
+   <button class="btn" onclick="newExam()">+ Create Examination</button>
+   <button class="btn secondary" onclick="refreshAll()">Refresh</button>
+  </div>
+  <div id="examList"></div>
+ </div>
+</section>
 
-                <div class="field full">
-                    <label>Scheduled Start Date and Time</label>
-                    <input name="start_at" type="datetime-local">
-                    <small class="muted">Leave blank if you do not want to schedule the examination yet.</small>
-                </div>
+<section id="questions" class="page" hidden>
+ <h1>Question Management</h1>
+ <div class="card">
+  <label>Select Examination</label>
+  <select id="questionTest" onchange="loadQuestions()"></select>
+  <div id="questionCount" class="notice"></div>
+  <div class="actions">
+   <button class="btn" onclick="openQuestionEditor()">+ Add Question</button>
+   <button class="btn secondary" onclick="openImport()">Import Questions</button>
+  </div>
+ </div>
+ <div id="questionList"></div>
+</section>
 
-            </div>
+<section id="import" class="page" hidden>
+ <h1>PDF and Bulk Question Import</h1>
+ <div class="card">
+  <label>Select Examination</label>
+  <select id="importTest"></select>
 
-            <button type="submit" class="primary" id="createTestBtn">Create Examination</button>
-        </form>
-    </section>
+  <label>Upload PDF Question Paper</label>
+  <input type="file" id="pdfFile" accept=".pdf,application/pdf">
 
-    <section class="panel">
-        <h3>Examination Management</h3>
-        <div id="testsList">Loading examinations...</div>
-    </section>
+  <div class="actions">
+   <button class="btn" onclick="extractPDF()">Extract PDF Text</button>
+  </div>
 
-    <section class="panel hidden" id="questionPanel">
-        <div class="exam-top">
-            <div>
-                <h3 id="questionTestTitle">Manage Questions</h3>
-                <p class="muted">Add multiple-choice questions to this examination.</p>
-            </div>
-            <button class="secondary" id="closeQuestions">Close</button>
-        </div>
+  <p id="pdfStatus" class="muted"></p>
 
-        <div id="questionMessage" class="message"></div>
+  <label>Extracted or Manually Pasted Questions</label>
+  <textarea id="importText" style="min-height:280px" placeholder="1. Question text
+A. Option one
+B. Option two
+C. Option three
+D. Option four
+Answer: C"></textarea>
 
-        <form id="questionForm">
-            <div class="grid">
+  <div class="notice">
+   Supported format: numbered questions followed by A, B, C and D options and an Answer line.
+   PDF extraction works with selectable text. Scanned PDFs and complex layouts may require manual correction.
+  </div>
 
-                <div class="field full">
-                    <label>Question *</label>
-                    <textarea name="question" required placeholder="Enter the question"></textarea>
-                </div>
+  <label>Optional Separate Answer Key</label>
+  <textarea id="answerKey" placeholder="1. A
+2. C
+3. B"></textarea>
 
-                <div class="field">
-                    <label>Option A *</label>
-                    <input name="optionA" required>
-                </div>
+  <div class="actions">
+   <button class="btn" onclick="previewImport()">Preview Questions</button>
+   <button class="btn success" onclick="saveImportedQuestions()">Import Valid Questions</button>
+  </div>
 
-                <div class="field">
-                    <label>Option B *</label>
-                    <input name="optionB" required>
-                </div>
+  <div id="importSummary" class="notice"></div>
+ </div>
 
-                <div class="field">
-                    <label>Option C *</label>
-                    <input name="optionC" required>
-                </div>
+ <div id="importPreview"></div>
+</section>
 
-                <div class="field">
-                    <label>Option D *</label>
-                    <input name="optionD" required>
-                </div>
+<section id="results" class="page" hidden>
+ <h1>Student Scoreboard</h1>
 
-                <div class="field">
-                    <label>Correct Answer *</label>
-                    <select name="answer" required>
-                        <option value="A">Option A</option>
-                        <option value="B">Option B</option>
-                        <option value="C">Option C</option>
-                        <option value="D">Option D</option>
-                    </select>
-                </div>
+ <div class="card">
+  <label>Select Examination</label>
+  <select id="resultTest" onchange="renderResults()"></select>
 
-                <div class="field full">
-                    <label>Explanation (optional)</label>
-                    <textarea name="explanation" placeholder="Explanation of the correct answer"></textarea>
-                </div>
+  <label>Search Student</label>
+  <input id="studentSearch" placeholder="Name or student ID" oninput="renderResults()">
 
-            </div>
+  <div class="actions">
+   <button class="btn secondary" onclick="refreshAll()">Refresh Results</button>
+   <button class="btn success" onclick="exportExcel()">Download Excel</button>
+   <button class="btn danger" onclick="exportPDF()">Download PDF</button>
+   <button class="btn secondary" onclick="window.print()">Print</button>
+  </div>
+ </div>
 
-            <button type="submit" class="primary" id="addQuestionBtn">Add Question</button>
-        </form>
+ <div class="grid">
+  <div class="stat">Students<strong id="rStudents">0</strong></div>
+  <div class="stat">Highest Score<strong id="rHighest">0</strong></div>
+  <div class="stat">Average Score<strong id="rAverage">0</strong></div>
+  <div class="stat">Lowest Score<strong id="rLowest">0</strong></div>
+ </div>
 
-        <h3 style="margin-top:25px">Added Questions</h3>
-        <div id="questionList">No questions loaded.</div>
-    </section>
+ <div class="card table-wrap">
+  <table>
+   <thead>
+    <tr>
+     <th>Rank</th>
+     <th>Student Name</th>
+     <th>Student ID</th>
+     <th>Score</th>
+     <th>Correct</th>
+     <th>Wrong</th>
+     <th>Unanswered</th>
+     <th>Submitted</th>
+    </tr>
+   </thead>
+   <tbody id="resultRows"></tbody>
+  </table>
+ </div>
+</section>
+
+<section id="analytics" class="page" hidden>
+ <h1>Examination Analytics</h1>
+ <div class="card">
+  <h2>Average Marks by Examination</h2>
+  <div id="analyticsContent"></div>
+ </div>
+</section>
+
+<section id="settings" class="page" hidden>
+ <h1>School Settings</h1>
+
+ <div class="card">
+  <form id="settingsForm">
+
+   <img id="settingsLogo" class="logo-preview" hidden alt="School logo">
+
+   <label>Upload School Logo</label>
+   <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp">
+
+   <p class="muted">PNG, JPG or WebP. Maximum size: 2 MB.</p>
+
+   <label>School / College Name</label>
+   <input id="settingsName" required maxlength="200">
+
+   <label>School Code</label>
+   <input id="settingsCode" readonly>
+
+   <label>Email</label>
+   <input id="settingsEmail" type="email" maxlength="254">
+
+   <label>Phone</label>
+   <input id="settingsPhone" maxlength="30">
+
+   <label>Address</label>
+   <textarea id="settingsAddress" maxlength="1000"></textarea>
+
+   <div class="actions">
+    <button class="btn" type="submit">Save School Settings</button>
+   </div>
+  </form>
+ </div>
+</section>
 
 </main>
 
-<script>
-const config = window.APP_CONFIG;
+<div id="questionModal" class="modal" hidden>
+ <div class="modal-body">
+  <h2 id="questionEditorTitle">Add Question</h2>
 
-if (!config || !config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) {
-    document.body.innerHTML =
-        "<h2 style='padding:25px'>Configuration error. Check config.js.</h2>";
-    throw new Error("Missing Supabase configuration.");
-}
+  <form id="questionForm">
+   <input type="hidden" id="editQuestionId">
+
+   <label>Question Number</label>
+   <input id="qNumber" type="number" min="1" required>
+
+   <label>Question</label>
+   <textarea id="qText" required></textarea>
+
+   <label>Option A</label>
+   <textarea id="qA" required></textarea>
+
+   <label>Option B</label>
+   <textarea id="qB" required></textarea>
+
+   <label>Option C</label>
+   <textarea id="qC" required></textarea>
+
+   <label>Option D</label>
+   <textarea id="qD" required></textarea>
+
+   <label>Correct Answer</label>
+   <select id="qAnswer">
+    <option>A</option>
+    <option>B</option>
+    <option>C</option>
+    <option>D</option>
+   </select>
+
+   <label>Explanation (Optional)</label>
+   <textarea id="qExplanation"></textarea>
+
+   <div class="actions">
+    <button class="btn success" type="submit">Save Question</button>
+    <button class="btn secondary" type="button" onclick="closeQuestionEditor()">Cancel</button>
+   </div>
+  </form>
+ </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
 
 const db = window.supabase.createClient(
-    config.SUPABASE_URL,
-    config.SUPABASE_ANON_KEY
+ window.APP_CONFIG.SUPABASE_URL,
+ window.APP_CONFIG.SUPABASE_ANON_KEY
 );
 
-let currentUser = null;
-let currentProfile = null;
-let currentSchool = null;
-let selectedTestId = null;
-let testsCache = [];
+let school = null;
+let profile = null;
+let exams = [];
+let attempts = [];
+let questions = [];
+let imported = [];
+let resultData = [];
+let toastTimer;
+let editingTestId = null;
 
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, c => ({
-        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
-    })[c]);
+const letters = ["A","B","C","D"];
+
+function esc(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[c]));
 }
 
-function message(id, text, type) {
-    const el = document.getElementById(id);
-    el.textContent = text;
-    el.className = "message " + type;
+function notify(message,error=false){
+ clearTimeout(toastTimer);
+ $("toast").textContent=message;
+ $("toast").className="toast"+(error?" error":"");
+ $("toast").hidden=false;
+ toastTimer=setTimeout(()=>$("toast").hidden=true,6000);
 }
 
-function makeSlug(text) {
-    return text.toLowerCase()
-        .trim()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "")
-        .slice(0, 60);
+function check(error){
+ if(error)throw new Error(error.message);
 }
 
-function formatDate(value) {
-    if (!value) return "Not scheduled";
-    const date = new Date(value);
-    return isNaN(date.getTime()) ? "Not scheduled" : date.toLocaleString();
+function fmt(value){
+ if(!value)return "Not scheduled";
+ return new Date(value).toLocaleString("en-IN",{
+  timeZone:"Asia/Kolkata",
+  dateStyle:"medium",
+  timeStyle:"short"
+ })+" IST";
 }
 
-async function initialise() {
-    const {data: authData, error: authError} = await db.auth.getUser();
-
-    if (authError || !authData.user) {
-        window.location.href = "login.html";
-        return false;
-    }
-
-    currentUser = authData.user;
-
-    const {data: profile, error: profileError} = await db
-        .from("profiles")
-        .select("user_id, full_name, role, school_id")
-        .eq("user_id", currentUser.id)
-        .maybeSingle();
-
-    if (profileError || !profile) {
-        alert("Could not load your administrator profile.");
-        await db.auth.signOut();
-        window.location.href = "login.html";
-        return false;
-    }
-
-    if (profile.role !== "school_admin" || !profile.school_id) {
-        alert("Access denied. School administrator account required.");
-        window.location.href = "login.html";
-        return false;
-    }
-
-    currentProfile = profile;
-
-    const {data: school, error: schoolError} = await db
-        .from("schools")
-        .select("id, name, code, logo_url, active")
-        .eq("id", profile.school_id)
-        .maybeSingle();
-
-    if (schoolError || !school) {
-        alert("Could not load your school details.");
-        return false;
-    }
-
-    if (!school.active) {
-        alert("This school account is inactive. Contact the platform administrator.");
-        await db.auth.signOut();
-        window.location.href = "login.html";
-        return false;
-    }
-
-    currentSchool = school;
-
-    document.getElementById("schoolName").textContent = school.name;
-    document.getElementById("headerSchool").textContent = school.name;
-    document.getElementById("adminDetails").textContent =
-        (profile.full_name || "School Administrator") + " | " + currentUser.email +
-        " | School Code: " + school.code;
-
-    if (school.logo_url) {
-        const logo = document.getElementById("headerLogo");
-        logo.src = school.logo_url;
-        logo.classList.remove("hidden");
-        logo.onerror = () => logo.classList.add("hidden");
-    }
-
-    return true;
+function istInput(value){
+ if(!value)return "";
+ return new Date(Date.parse(value)+330*60000)
+  .toISOString().slice(0,16);
 }
 
-async function loadTests() {
-    const list = document.getElementById("testsList");
-    list.textContent = "Loading examinations...";
+function navigate(page,button){
+ document.querySelectorAll(".page").forEach(el=>{
+  el.hidden=el.id!==page;
+ });
+ document.querySelectorAll(".nav").forEach(el=>{
+  el.classList.remove("active");
+ });
+ if(button)button.classList.add("active");
 
-    const {data, error} = await db
-        .from("tests")
-        .select("id, title, slug, school_standard, minutes, marks, negative, start_at, published, created_at")
-        .eq("school_id", currentSchool.id)
-        .order("created_at", {ascending:false});
-
-    if (error) {
-        list.textContent = "Could not load examinations: " + error.message;
-        return;
-    }
-
-    testsCache = data || [];
-
-    document.getElementById("totalTests").textContent = testsCache.length;
-    document.getElementById("publishedTests").textContent =
-        testsCache.filter(t => t.published).length;
-    document.getElementById("draftTests").textContent =
-        testsCache.filter(t => !t.published).length;
-
-    if (!testsCache.length) {
-        list.textContent = "No examinations created yet.";
-        return;
-    }
-
-    list.innerHTML = testsCache.map(test => `
-        <div class="exam-card">
-            <div class="exam-top">
-                <div>
-                    <h4>${escapeHTML(test.title)}</h4>
-                    <span class="muted">${escapeHTML(test.school_standard || "")}</span>
-                </div>
-                <span class="status ${test.published ? "published" : "unpublished"}">
-                    ${test.published ? "Published" : "Draft"}
-                </span>
-            </div>
-
-            <p class="muted">
-                Duration: ${escapeHTML(test.minutes)} minutes |
-                Marks: ${escapeHTML(test.marks)} |
-                Negative marks: ${escapeHTML(test.negative)}
-            </p>
-            <p class="muted">Scheduled start: ${escapeHTML(formatDate(test.start_at))}</p>
-
-            <div class="exam-actions">
-                <button class="secondary" data-action="questions" data-id="${escapeHTML(test.id)}">
-                    Manage Questions
-                </button>
-                <button class="${test.published ? "danger" : "secondary"}"
-                    data-action="publish" data-id="${escapeHTML(test.id)}"
-                    data-published="${test.published ? "true" : "false"}">
-                    ${test.published ? "Unpublish" : "Publish"}
-                </button>
-            </div>
-        </div>
-    `).join("");
+ if(page==="questions")loadQuestions();
+ if(page==="results")renderResults();
+ if(page==="analytics")renderAnalytics();
+ if(page==="settings")fillSettings();
 }
 
-document.getElementById("testForm").addEventListener("submit", async function(event) {
-    event.preventDefault();
+async function fetchAll(table,configure){
+ let all=[];
+ let offset=0;
 
-    const button = document.getElementById("createTestBtn");
-    button.disabled = true;
-    button.textContent = "Creating...";
+ while(true){
+  let query=db.from(table).select("*");
+  query=configure(query);
 
-    const form = new FormData(event.target);
-    const title = String(form.get("title")).trim();
-    const slug = makeSlug(title);
+  const {data,error}=await query.range(offset,offset+499);
+  check(error);
 
-    if (!slug) {
-        message("testMessage", "Please enter a valid examination name.", "error");
-        button.disabled = false;
-        button.textContent = "Create Examination";
-        return;
-    }
+  all.push(...(data||[]));
 
-    const startValue = form.get("start_at");
-    const startDate = startValue ? new Date(startValue) : null;
+  if(!data||data.length<500)break;
+  offset+=500;
+ }
 
-    if (startDate && isNaN(startDate.getTime())) {
-        message("testMessage", "Please enter a valid scheduled date and time.", "error");
-        button.disabled = false;
-        button.textContent = "Create Examination";
-        return;
-    }
+ return all;
+}
 
-    const payload = {
-        school_id: currentSchool.id,
-        title: title,
-        slug: slug,
-        school_standard: String(form.get("school_standard")).trim(),
-        minutes: Number(form.get("minutes")),
-        marks: Number(form.get("marks")),
-        negative: Number(form.get("negative") || 0),
-        start_at: startDate ? startDate.toISOString() : null,
-        published: false
-    };
+async function init(){
+ try{
+  const {data,error}=await db.auth.getUser();
+  check(error);
 
-    if (
-        !Number.isFinite(payload.minutes) || payload.minutes < 1 ||
-        !Number.isFinite(payload.marks) || payload.marks <= 0 ||
-        !Number.isFinite(payload.negative) || payload.negative < 0
-    ) {
-        message("testMessage", "Check the duration and marking values.", "error");
-        button.disabled = false;
-        button.textContent = "Create Examination";
-        return;
-    }
+  if(!data.user){
+   location.replace("login.html");
+   return;
+  }
 
-    try {
-        const {error} = await db.from("tests").insert(payload);
+  const p=await db.from("profiles")
+   .select("*")
+   .eq("user_id",data.user.id)
+   .single();
 
-        if (error) throw error;
+  check(p.error);
+  profile=p.data;
 
-        message("testMessage", "Examination created successfully as a draft.", "success");
-        event.target.reset();
-        await loadTests();
+  if(profile.role==="super_admin"){
+   location.replace("super-admin.html");
+   return;
+  }
 
-    } catch (error) {
-        message("testMessage", "Could not create examination: " + error.message, "error");
-    } finally {
-        button.disabled = false;
-        button.textContent = "Create Examination";
-    }
+  if(profile.role!=="school_admin"||!profile.school_id){
+   throw new Error("School administrator access required.");
+  }
+
+  const s=await db.from("schools")
+   .select("*")
+   .eq("id",profile.school_id)
+   .single();
+
+  check(s.error);
+  school=s.data;
+
+  if(!school.active){
+   throw new Error("Your school account is inactive.");
+  }
+
+  $("adminName").textContent=profile.full_name||data.user.email;
+
+  updateHeader();
+  await refreshAll();
+
+  $("loading").hidden=true;
+  navigate("dashboard");
+
+ }catch(error){
+  $("loadingMessage").textContent=error.message;
+  notify(error.message,true);
+ }
+}
+
+function updateHeader(){
+ $("schoolTitle").textContent=school.name;
+
+ $("headerLogo").hidden=!school.logo_url;
+
+ if(school.logo_url){
+  $("headerLogo").src=school.logo_url;
+ }
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.replace("login.html");
+}
+
+async function refreshAll(){
+ try{
+  exams=await fetchAll("tests",q=>
+   q.eq("school_id",school.id)
+    .order("created_at",{ascending:false})
+    .order("id")
+  );
+
+  attempts=await fetchAll("attempts",q=>
+   q.eq("school_id",school.id)
+    .order("submitted_at",{ascending:false})
+    .order("id")
+  );
+
+  attempts=attempts.filter(a=>a.submitted_at);
+
+  fillSelectors();
+  renderDashboard();
+  renderExams();
+  renderResults();
+  renderAnalytics();
+
+ }catch(error){
+  notify(error.message,true);
+  throw error;
+ }
+}
+
+function fillSelectors(){
+ ["questionTest","importTest","resultTest"].forEach(id=>{
+  const select=$(id);
+  const previous=select.value;
+
+  select.innerHTML='<option value="">Select examination</option>'+
+   exams.map(e=>`<option value="${esc(e.id)}">${esc(e.title)}</option>`).join("");
+
+  if(exams.some(e=>e.id===previous)){
+   select.value=previous;
+  }else if(exams.length){
+   select.value=exams[0].id;
+  }
+ });
+}
+
+function average(values){
+ return values.length
+  ? values.reduce((a,b)=>a+Number(b||0),0)/values.length
+  : 0;
+}
+
+function renderDashboard(){
+ $("dExams").textContent=exams.length;
+ $("dPublished").textContent=exams.filter(e=>e.published).length;
+ $("dAttempts").textContent=attempts.length;
+ $("dAverage").textContent=average(attempts.map(a=>a.score)).toFixed(2);
+
+ $("recentExams").innerHTML=exams.slice(0,5).map(e=>`
+  <div class="question-card">
+   <strong>${esc(e.title)}</strong>
+   <p class="muted">${esc(e.school_standard)} · ${esc(e.minutes)} minutes</p>
+   <span class="badge ${e.published?"live":""}">
+    ${e.published?"Published":"Draft"}
+   </span>
+  </div>
+ `).join("")||"No examinations created.";
+}
+
+function newExam(button){
+ $("examForm").reset();
+ $("editExamId").value="";
+ $("examFormTitle").textContent="Create Examination";
+ navigate("create",button);
+}
+
+$("examTitle").addEventListener("input",()=>{
+ if(!$("editExamId").value){
+  $("examSlug").value=$("examTitle").value
+   .toLowerCase()
+   .replace(/[^a-z0-9]+/g,"-")
+   .replace(/^-+|-+$/g,"");
+ }
 });
 
-document.getElementById("testsList").addEventListener("click", async function(event) {
-    const button = event.target.closest("button[data-action]");
-    if (!button) return;
+$("examForm").addEventListener("submit",async event=>{
+ event.preventDefault();
 
-    const id = button.dataset.id;
-    const action = button.dataset.action;
+ const button=event.submitter;
+ button.disabled=true;
 
-    if (action === "questions") {
-        const test = testsCache.find(t => t.id === id);
-        if (!test) return;
+ try{
+  const id=$("editExamId").value;
+  const start=$("examStart").value;
 
-        selectedTestId = id;
-        document.getElementById("questionTestTitle").textContent =
-            "Questions: " + test.title;
-        document.getElementById("questionPanel").classList.remove("hidden");
-        document.getElementById("questionPanel").scrollIntoView({behavior:"smooth"});
-        await loadQuestions();
-        return;
-    }
+  const payload={
+   title:$("examTitle").value.trim(),
+   slug:$("examSlug").value.trim(),
+   school_standard:$("examStandard").value.trim(),
+   minutes:Number($("examMinutes").value),
+   marks:Number($("examMarks").value),
+   negative:Number($("examNegative").value),
+   start_at:start?new Date(start+":00+05:30").toISOString():null
+  };
 
-    if (action === "publish") {
-        const currentlyPublished = button.dataset.published === "true";
-        const nextValue = !currentlyPublished;
+  if(!payload.title||!payload.slug||!payload.school_standard){
+   throw new Error("Complete all required fields.");
+  }
 
-        if (!confirm(
-            nextValue
-            ? "Publish this examination? Students may be able to access it through its exam link."
-            : "Unpublish this examination?"
-        )) return;
+  if(id){
+   await ensureEditable(id);
 
-        button.disabled = true;
+   const {error}=await db.from("tests")
+    .update(payload)
+    .eq("id",id)
+    .eq("school_id",school.id);
 
-        const {error} = await db
-            .from("tests")
-            .update({published:nextValue})
-            .eq("id",id)
-            .eq("school_id",currentSchool.id);
+   check(error);
 
-        if (error) {
-            alert("Could not update examination: " + error.message);
-        } else {
-            await loadTests();
-        }
-    }
+  }else{
+   const {error}=await db.from("tests").insert({
+    ...payload,
+    school_id:school.id,
+    published:false
+   });
+
+   check(error);
+  }
+
+  await refreshAll();
+  navigate("exams");
+  notify("Examination saved successfully.");
+
+ }catch(error){
+  notify(error.message,true);
+
+ }finally{
+  button.disabled=false;
+ }
 });
 
-async function loadQuestions() {
-    const list = document.getElementById("questionList");
-    list.textContent = "Loading questions...";
+async function ensureEditable(id){
+ const {data,error}=await db.from("tests")
+  .select("published")
+  .eq("id",id)
+  .eq("school_id",school.id)
+  .single();
 
-    const {data, error} = await db
-        .from("questions")
-        .select("id, question_no, question, options, answer, explanation")
-        .eq("test_id", selectedTestId)
-        .eq("school_id", currentSchool.id)
-        .order("question_no");
+ check(error);
 
-    if (error) {
-        list.textContent = "Could not load questions: " + error.message;
-        return;
-    }
+ if(data.published){
+  throw new Error("Unpublish the examination before editing.");
+ }
 
-    if (!data || data.length === 0) {
-        list.textContent = "No questions added yet.";
-        return;
-    }
-
-    list.innerHTML = `
-        <p class="muted">Total questions: ${data.length}</p>
-        <ol class="question-list">
-        ${data.map(q => {
-            const options = Array.isArray(q.options) ? q.options : [];
-            return `
-                <li>
-                    <strong>${escapeHTML(q.question)}</strong>
-                    <ul>
-                        ${options.map((option,i) =>
-                            `<li>${"ABCD"[i]}. ${escapeHTML(option)}</li>`
-                        ).join("")}
-                    </ul>
-                    <span class="muted">Correct answer: ${escapeHTML(q.answer)}</span>
-                </li>
-            `;
-        }).join("")}
-        </ol>
-    `;
+ if(attempts.some(a=>a.test_id===id)){
+  throw new Error("Examinations with submitted results cannot be edited here.");
+ }
 }
 
-document.getElementById("questionForm").addEventListener("submit", async function(event) {
-    event.preventDefault();
+function renderExams(){
+ $("examList").innerHTML=exams.map(e=>`
+  <div class="question-card">
+   <div class="row">
+    <div style="flex:1">
+     <h3>${esc(e.title)}</h3>
+     <p class="muted">
+      Standard: ${esc(e.school_standard)} |
+      Duration: ${esc(e.minutes)} minutes
+     </p>
+     <p class="muted">Start: ${esc(fmt(e.start_at))}</p>
+     <p class="muted">
+      Marks: +${esc(e.marks)} |
+      Negative: -${esc(e.negative)}
+     </p>
+    </div>
+    <div>
+     <span class="badge ${e.published?"live":""}">
+      ${e.published?"Published":"Draft"}
+     </span>
+    </div>
+   </div>
+   <div class="actions">
+    <button class="btn" onclick="copyLink('${e.id}')">Copy Student Link</button>
+    <button class="btn secondary" onclick="openStudent('${e.id}')">Open Student Portal</button>
+    <button class="btn secondary" onclick="editExam('${e.id}')">Edit</button>
+    <button class="btn secondary" onclick="manageQuestions('${e.id}')">Questions</button>
+    <button class="btn ${e.published?"secondary":"success"}"
+     onclick="togglePublish('${e.id}')">
+     ${e.published?"Unpublish":"Publish"}
+    </button>
+    <button class="btn secondary" onclick="viewResults('${e.id}')">Results</button>
+    <button class="btn danger" onclick="deleteExam('${e.id}')">Delete</button>
+   </div>
+  </div>
+ `).join("")||"<p>No examinations available.</p>";
+}
 
-    if (!selectedTestId) return;
+function studentLink(id){
+ const e=exams.find(x=>x.id===id);
+ if(!e)throw new Error("Examination not found.");
 
-    const button = document.getElementById("addQuestionBtn");
-    button.disabled = true;
-    button.textContent = "Adding...";
+ const url=new URL("student.html",location.href);
+ url.searchParams.set("school",school.code);
+ url.searchParams.set("test",e.slug);
 
-    const form = new FormData(event.target);
+ return url.href;
+}
 
-    try {
-        const {data: existing, error: countError} = await db
-            .from("questions")
-            .select("question_no")
-            .eq("test_id", selectedTestId)
-            .eq("school_id", currentSchool.id)
-            .order("question_no", {ascending:false})
-            .limit(1);
+async function copyLink(id){
+ try{
+  await navigator.clipboard.writeText(studentLink(id));
+  notify("Student examination link copied.");
 
-        if (countError) throw countError;
+ }catch{
+  window.prompt("Copy student examination link:",studentLink(id));
+ }
+}
 
-        const nextNumber = existing && existing.length
-            ? Number(existing[0].question_no) + 1
-            : 1;
+function openStudent(id){
+ window.open(studentLink(id),"_blank","noopener");
+}
 
-        const payload = {
-            school_id: currentSchool.id,
-            test_id: selectedTestId,
-            question_no: nextNumber,
-            question: String(form.get("question")).trim(),
-            options: [
-                String(form.get("optionA")).trim(),
-                String(form.get("optionB")).trim(),
-                String(form.get("optionC")).trim(),
-                String(form.get("optionD")).trim()
-            ],
-            answer: String(form.get("answer")),
-            explanation: String(form.get("explanation") || "").trim()
-        };
+async function editExam(id){
+ try{
+  await ensureEditable(id);
 
-        const {error} = await db.from("questions").insert(payload);
+  const e=exams.find(x=>x.id===id);
 
-        if (error) throw error;
+  $("editExamId").value=e.id;
+  $("examTitle").value=e.title;
+  $("examSlug").value=e.slug;
+  $("examStandard").value=e.school_standard||"";
+  $("examMinutes").value=e.minutes;
+  $("examMarks").value=e.marks;
+  $("examNegative").value=e.negative;
+  $("examStart").value=istInput(e.start_at);
 
-        message("questionMessage", "Question " + nextNumber + " added successfully.", "success");
-        event.target.reset();
-        await loadQuestions();
+  $("examFormTitle").textContent="Edit Examination";
+  navigate("create");
 
-    } catch (error) {
-        message("questionMessage", "Could not add question: " + error.message, "error");
-    } finally {
-        button.disabled = false;
-        button.textContent = "Add Question";
+ }catch(error){
+  notify(error.message,true);
+ }
+}
+
+async function togglePublish(id){
+ try{
+  const e=exams.find(x=>x.id===id);
+
+  if(!e.published){
+   const {count,error}=await db.from("questions")
+    .select("id",{count:"exact",head:true})
+    .eq("school_id",school.id)
+    .eq("test_id",id);
+
+   check(error);
+
+   if(!count)throw new Error("Add questions before publishing.");
+
+   if(e.start_at &&
+    Date.parse(e.start_at)+Number(e.minutes)*60000<=Date.now()){
+    throw new Error("The scheduled examination has already ended.");
+   }
+  }
+
+  if(!confirm(e.published?"Unpublish this examination?":"Publish this examination?"))return;
+
+  const {error}=await db.from("tests")
+   .update({published:!e.published})
+   .eq("id",id)
+   .eq("school_id",school.id);
+
+  check(error);
+
+  await refreshAll();
+  notify("Publication status updated.");
+
+ }catch(error){
+  notify(error.message,true);
+ }
+}
+
+async function deleteExam(id){
+ try{
+  await ensureEditable(id);
+
+  if(!confirm("Permanently delete this examination and its questions?"))return;
+
+  const {error}=await db.from("tests")
+   .delete()
+   .eq("id",id)
+   .eq("school_id",school.id);
+
+  check(error);
+  await refreshAll();
+  notify("Examination deleted.");
+
+ }catch(error){
+  notify(error.message,true);
+ }
+}
+
+function manageQuestions(id){
+ $("questionTest").value=id;
+ navigate("questions");
+}
+
+async function loadQuestions(){
+ const id=$("questionTest").value;
+
+ questions=[];
+ $("questionList").innerHTML="";
+
+ if(!id){
+  $("questionCount").textContent="Select an examination.";
+  return;
+ }
+
+ try{
+  const loaded=await fetchAll("questions",q=>
+   q.eq("school_id",school.id)
+    .eq("test_id",id)
+    .order("question_no")
+    .order("id")
+  );
+
+  if($("questionTest").value!==id)return;
+
+  questions=loaded;
+  renderQuestions();
+
+ }catch(error){
+  notify(error.message,true);
+ }
+}
+
+function getOption(q,letter,index){
+ return Array.isArray(q.options)
+  ? q.options[index]
+  : q.options?.[letter];
+}
+
+function renderQuestions(){
+ $("questionCount").textContent=
+  questions.length+" questions available.";
+
+ $("questionList").innerHTML=questions.map(q=>`
+  <div class="card">
+   <strong>Question ${esc(q.question_no)}</strong>
+   <p class="question-text">${esc(q.question)}</p>
+   ${letters.map((l,i)=>`
+    <div class="option-text ${q.answer===l?"correct":""}">
+     ${l}. ${esc(getOption(q,l,i))}
+    </div>
+   `).join("")}
+   <p class="correct">Correct answer: ${esc(q.answer)}</p>
+   <p class="muted">${esc(q.explanation)}</p>
+   <div class="actions">
+    <button class="btn secondary" onclick="openQuestionEditor('${q.id}')">Edit</button>
+    <button class="btn danger" onclick="deleteQuestion('${q.id}')">Delete</button>
+   </div>
+  </div>
+ `).join("");
+}
+
+async function openQuestionEditor(id=null){
+ try{
+  editingTestId=$("questionTest").value;
+
+  if(!editingTestId)throw new Error("Select an examination.");
+
+  await ensureEditable(editingTestId);
+
+  $("questionForm").reset();
+  $("editQuestionId").value=id||"";
+  $("questionEditorTitle").textContent=id?"Edit Question":"Add Question";
+
+  $("qNumber").value=
+   Math.max(0,...questions.map(q=>Number(q.question_no)))+1;
+
+  if(id){
+   const q=questions.find(x=>x.id===id);
+
+   $("qNumber").value=q.question_no;
+   $("qText").value=q.question;
+
+   letters.forEach((l,i)=>{
+    $("q"+l).value=getOption(q,l,i)||"";
+   });
+
+   $("qAnswer").value=q.answer;
+   $("qExplanation").value=q.explanation||"";
+  }
+
+  $("questionModal").hidden=false;
+
+ }catch(error){
+  notify(error.message,true);
+ }
+}
+
+function closeQuestionEditor(){
+ $("questionModal").hidden=true;
+}
+
+$("questionForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+
+ const button=event.submitter;
+ button.disabled=true;
+
+ try{
+  const testId=editingTestId;
+  await ensureEditable(testId);
+
+  const id=$("editQuestionId").value;
+
+  const payload={
+   question_no:Number($("qNumber").value),
+   question:$("qText").value.trim(),
+   options:letters.map(l=>$("q"+l).value.trim()),
+   answer:$("qAnswer").value,
+   explanation:$("qExplanation").value.trim()
+  };
+
+  if(!payload.question||payload.options.some(x=>!x)){
+   throw new Error("Question and all four options are required.");
+  }
+
+  let response;
+
+  if(id){
+   response=await db.from("questions")
+    .update(payload)
+    .eq("id",id)
+    .eq("test_id",testId)
+    .eq("school_id",school.id);
+  }else{
+   response=await db.from("questions").insert({
+    ...payload,
+    test_id:testId,
+    school_id:school.id
+   });
+  }
+
+  check(response.error);
+  closeQuestionEditor();
+  await loadQuestions();
+  notify("Question saved.");
+
+ }catch(error){
+  notify(error.message,true);
+
+ }finally{
+  button.disabled=false;
+ }
+});
+
+async function deleteQuestion(id){
+ try{
+  const q=questions.find(x=>x.id===id);
+  await ensureEditable(q.test_id);
+
+  if(!confirm("Delete this question?"))return;
+
+  const {error}=await db.from("questions")
+   .delete()
+   .eq("id",id)
+   .eq("test_id",q.test_id)
+   .eq("school_id",school.id);
+
+  check(error);
+  await loadQuestions();
+  notify("Question deleted.");
+
+ }catch(error){
+  notify(error.message,true);
+ }
+}
+
+function openImport(){
+ $("importTest").value=$("questionTest").value;
+ navigate("import");
+}
+
+async function extractPDF(){
+ try{
+  const file=$("pdfFile").files[0];
+
+  if(!file)throw new Error("Select a PDF file.");
+
+  if(file.size>25*1024*1024){
+   throw new Error("PDF exceeds the 25 MB limit.");
+  }
+
+  $("pdfStatus").textContent="Extracting PDF...";
+
+  pdfjsLib.GlobalWorkerOptions.workerSrc=
+   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+  const pdf=await pdfjsLib.getDocument({
+   data:new Uint8Array(await file.arrayBuffer()),
+   isEvalSupported:false
+  }).promise;
+
+  let text="";
+
+  for(let i=1;i<=pdf.numPages;i++){
+   $("pdfStatus").textContent=
+    "Reading page "+i+" of "+pdf.numPages;
+
+   const page=await pdf.getPage(i);
+   const content=await page.getTextContent();
+
+   let previousY=null;
+
+   for(const item of content.items){
+    if(typeof item.str!=="string")continue;
+
+    const y=item.transform?.[5];
+
+    if(previousY!==null && Math.abs(y-previousY)>3){
+     text+="\n";
     }
+
+    text+=item.str+(item.hasEOL?"\n":" ");
+    previousY=y;
+   }
+
+   text+="\n";
+  }
+
+  $("importText").value=text.trim();
+
+  $("pdfStatus").textContent=text.trim()
+   ?"Extraction complete. Review the extracted text."
+   :"No selectable text found. This PDF may be scanned.";
+
+  imported=[];
+
+ }catch(error){
+  $("pdfStatus").textContent=error.message;
+  notify(error.message,true);
+ }
+}
+
+function parseQuestions(text,keyText){
+ const keys={};
+
+ for(const match of keyText.matchAll(
+  /(\d+)\s*[.):=-]\s*([A-D])\b/gi
+ )){
+  keys[Number(match[1])]=match[2].toUpperCase();
+ }
+
+ const lines=text.replace(/\r/g,"").split("\n");
+ const parsed=[];
+ let current=null;
+ let target="question";
+
+ function append(value){
+  if(!current)return;
+
+  if(target==="question"){
+   current.question+=" "+value;
+  }else if(letters.includes(target)){
+   current.options[target]+=" "+value;
+  }
+ }
+
+ function finish(){
+  if(!current)return;
+
+  current.question=current.question.trim();
+
+  letters.forEach(l=>{
+   current.options[l]=(current.options[l]||"").trim();
+  });
+
+  current.answer=keys[current.original_no]||current.answer||"";
+
+  parsed.push(current);
+ }
+
+ for(let line of lines){
+  line=line.trim();
+  if(!line)continue;
+
+  const q=line.match(/^(?:Q(?:uestion)?\s*)?(\d+)\s*[.)]\s*(.*)$/i);
+
+  if(q){
+   finish();
+
+   current={
+    original_no:Number(q[1]),
+    question:q[2],
+    options:{A:"",B:"",C:"",D:""},
+    answer:""
+   };
+
+   target="question";
+   continue;
+  }
+
+  if(!current)continue;
+
+  const answer=line.match(/^(?:Answer|Ans|Correct Answer)\s*[:.)-]?\s*\(?([A-D])\)?\b/i);
+
+  if(answer){
+   current.answer=answer[1].toUpperCase();
+   target="";
+   continue;
+  }
+
+  const option=line.match(/^\(?([A-D])\s*[.)]\s*(.*)$/i);
+
+  if(option){
+   target=option[1].toUpperCase();
+   current.options[target]=option[2];
+   continue;
+  }
+
+  append(line);
+ }
+
+ finish();
+ return parsed;
+}
+
+function validImport(q){
+ return q.question.trim() &&
+  letters.every(l=>q.options[l].trim()) &&
+  letters.includes(q.answer);
+}
+
+function previewImport(){
+ imported=parseQuestions(
+  $("importText").value,
+  $("answerKey").value
+ );
+
+ renderImportPreview();
+}
+
+function renderImportPreview(){
+ const valid=imported.filter(validImport).length;
+
+ $("importSummary").textContent=
+  imported.length+" questions detected | "+
+  valid+" valid | "+
+  (imported.length-valid)+" require correction";
+
+ $("importPreview").innerHTML=imported.map((q,i)=>`
+  <div class="card">
+   <strong>Question ${esc(q.original_no)}</strong>
+
+   <label>Question Text</label>
+   <textarea onchange="imported[${i}].question=this.value">${esc(q.question)}</textarea>
+
+   ${letters.map(l=>`
+    <label>Option ${l}</label>
+    <textarea onchange="imported[${i}].options['${l}']=this.value">${esc(q.options[l])}</textarea>
+   `).join("")}
+
+   <label>Correct Answer</label>
+   <select onchange="imported[${i}].answer=this.value">
+    <option value="">Select answer</option>
+    ${letters.map(l=>`
+     <option ${q.answer===l?"selected":""}>${l}</option>
+    `).join("")}
+   </select>
+
+   <div class="actions">
+    <button class="btn secondary" onclick="renderImportPreview()">Validate</button>
+    <button class="btn danger" onclick="removeImported(${i})">Remove</button>
+   </div>
+  </div>
+ `).join("");
+}
+
+function removeImported(i){
+ imported.splice(i,1);
+ renderImportPreview();
+}
+
+async function saveImportedQuestions(){
+ try{
+  const id=$("importTest").value;
+
+  if(!id)throw new Error("Select an examination.");
+
+  await ensureEditable(id);
+
+  if(!imported.length){
+   throw new Error("Preview the questions first.");
+  }
+
+  const valid=imported.filter(validImport);
+
+  if(!valid.length){
+   throw new Error("No valid questions to import.");
+  }
+
+  if(!confirm(
+   "Import "+valid.length+" valid questions? "+
+   (imported.length-valid)+" invalid questions will be skipped."
+  ))return;
+
+  const {data,error}=await db.from("questions")
+   .select("question_no")
+   .eq("test_id",id)
+   .eq("school_id",school.id)
+   .order("question_no",{ascending:false})
+   .limit(1);
+
+  check(error);
+
+  const start=Number(data?.[0]?.question_no||0);
+
+  const payload=valid.map((q,i)=>({
+   school_id:school.id,
+   test_id:id,
+   question_no:start+i+1,
+   question:q.question.trim(),
+   options:letters.map(l=>q.options[l].trim()),
+   answer:q.answer,
+   explanation:""
+  }));
+
+  const response=await db.from("questions").insert(payload);
+
+  check(response.error);
+
+  imported=imported.filter(q=>!validImport(q));
+  renderImportPreview();
+
+  notify(valid.length+" questions imported successfully.");
+
+  $("questionTest").value=id;
+
+ }catch(error){
+  notify(error.message,true);
+ }
+}
+
+function viewResults(id){
+ $("resultTest").value=id;
+ navigate("results");
+}
+
+function renderResults(){
+ const id=$("resultTest").value;
+ const search=$("studentSearch").value.trim().toLowerCase();
+
+ const rows=attempts.filter(a=>a.test_id===id)
+  .sort((a,b)=>
+   Number(b.score)-Number(a.score)||
+   Date.parse(a.submitted_at)-Date.parse(b.submitted_at)
+  );
+
+ let rank=0;
+ let lastScore=null;
+
+ const ranked=rows.map((a,i)=>{
+  const score=Number(a.score);
+
+  if(i===0||score!==lastScore){
+   rank=i+1;
+  }
+
+  lastScore=score;
+
+  return {...a,rank};
+ });
+
+ resultData=ranked.filter(a=>
+  String(a.student_name).toLowerCase().includes(search)||
+  String(a.student_id).toLowerCase().includes(search)
+ );
+
+ const scores=rows.map(a=>Number(a.score));
+
+ $("rStudents").textContent=rows.length;
+ $("rHighest").textContent=scores.length?Math.max(...scores):0;
+ $("rLowest").textContent=scores.length?Math.min(...scores):0;
+ $("rAverage").textContent=average(scores).toFixed(2);
+
+ $("resultRows").innerHTML=resultData.map(a=>`
+  <tr>
+   <td>${a.rank}</td>
+   <td>${esc(a.student_name)}</td>
+   <td>${esc(a.student_id)}</td>
+   <td><strong>${esc(a.score)}</strong></td>
+   <td>${esc(a.correct)}</td>
+   <td>${esc(a.wrong)}</td>
+   <td>${esc(a.unanswered)}</td>
+   <td>${esc(fmt(a.submitted_at))}</td>
+  </tr>
+ `).join("")||'<tr><td colspan="8">No submitted results found.</td></tr>';
+}
+
+function exportRows(){
+ return resultData.map(a=>[
+  a.rank,
+  String(a.student_name),
+  String(a.student_id),
+  Number(a.score),
+  Number(a.correct),
+  Number(a.wrong),
+  Number(a.unanswered),
+  fmt(a.submitted_at)
+ ]);
+}
+
+function exportTitle(){
+ return exams.find(e=>e.id===$("resultTest").value)?.title||"Results";
+}
+
+function exportExcel(){
+ try{
+  if(!resultData.length)throw new Error("No results to export.");
+
+  const headers=[
+   "Rank","Student Name","Student ID","Score",
+   "Correct","Wrong","Unanswered","Submitted"
+  ];
+
+  const sheet=XLSX.utils.aoa_to_sheet([
+   [school.name],
+   [exportTitle()],
+   [],
+   headers,
+   ...exportRows()
+  ]);
+
+  sheet["!cols"]=[
+   {wch:8},{wch:28},{wch:18},{wch:12},
+   {wch:12},{wch:12},{wch:15},{wch:28}
+  ];
+
+  const book=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(book,sheet,"Results");
+  XLSX.writeFile(book,"Examination-Results.xlsx");
+
+ }catch(error){
+  notify(error.message,true);
+ }
+}
+
+function exportPDF(){
+ try{
+  if(!resultData.length)throw new Error("No results to export.");
+
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:"landscape"});
+
+  doc.setFontSize(18);
+  doc.text(school.name,14,17);
+
+  doc.setFontSize(12);
+  doc.text(exportTitle(),14,25);
+
+  doc.autoTable({
+   startY:32,
+   head:[[
+    "Rank","Student Name","Student ID","Score",
+    "Correct","Wrong","Unanswered","Submitted"
+   ]],
+   body:exportRows(),
+   styles:{fontSize:9},
+   headStyles:{fillColor:[20,38,61]}
+  });
+
+  doc.save("Examination-Results.pdf");
+
+ }catch(error){
+  notify(error.message,true);
+ }
+}
+
+function renderAnalytics(){
+ const values=exams.map(e=>{
+  const rows=attempts.filter(a=>a.test_id===e.id);
+
+  return {
+   title:e.title,
+   count:rows.length,
+   average:average(rows.map(a=>a.score))
+  };
+ });
+
+ const max=Math.max(1,...values.map(v=>v.average));
+
+ $("analyticsContent").innerHTML=values.map(v=>`
+  <div class="analytics-item">
+   <strong>${esc(v.title)}</strong>
+   <p class="muted">
+    ${v.count} submitted attempts |
+    Average marks: ${v.average.toFixed(2)}
+   </p>
+   <div class="bar">
+    <div class="bar-fill" style="width:${Math.max(0,v.average/max*100)}%"></div>
+   </div>
+  </div>
+ `).join("")||"No examination data available.";
+}
+
+function fillSettings(){
+ $("settingsName").value=school.name;
+ $("settingsCode").value=school.code;
+ $("settingsEmail").value=school.email||"";
+ $("settingsPhone").value=school.phone||"";
+ $("settingsAddress").value=school.address||"";
+
+ $("settingsLogo").hidden=!school.logo_url;
+
+ if(school.logo_url){
+  $("settingsLogo").src=school.logo_url;
+ }
+}
+
+$("settingsForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+
+ const button=event.submitter;
+ button.disabled=true;
+
+ let uploadedPath=null;
+ let settingsSaved=false;
+
+ try{
+  let logoUrl=school.logo_url||null;
+  const file=$("logoFile").files[0];
+
+  if(file){
+   const types={
+    "image/png":"png",
+    "image/jpeg":"jpg",
+    "image/webp":"webp"
+   };
+
+   if(!types[file.type]){
+    throw new Error("Choose a PNG, JPG or WebP image.");
+   }
+
+   if(file.size>2*1024*1024){
+    throw new Error("Logo must be smaller than 2 MB.");
+   }
+
+   const path=school.id+"/logo-"+
+    crypto.randomUUID()+"."+types[file.type];
+
+   const upload=await db.storage
+    .from("school-logos")
+    .upload(path,file,{
+     contentType:file.type,
+     upsert:false
+    });
+
+   check(upload.error);
+   uploadedPath=path;
+
+   const {data}=db.storage
+    .from("school-logos")
+    .getPublicUrl(path);
+
+   logoUrl=data.publicUrl;
+  }
+
+  const {data,error}=await db.rpc("update_school_settings",{
+   p_name:$("settingsName").value.trim(),
+   p_email:$("settingsEmail").value.trim(),
+   p_phone:$("settingsPhone").value.trim(),
+   p_address:$("settingsAddress").value.trim(),
+   p_logo_url:logoUrl
+  });
+
+  check(error);
+  settingsSaved=true;
+
+  school={...school,...data};
+
+  $("logoFile").value="";
+  updateHeader();
+  fillSettings();
+
+  notify("School settings updated successfully.");
+
+ }catch(error){
+
+  if(uploadedPath&&!settingsSaved){
+   await db.storage.from("school-logos").remove([uploadedPath]);
+  }
+
+  notify(error.message,true);
+
+ }finally{
+  button.disabled=false;
+ }
 });
 
-document.getElementById("closeQuestions").addEventListener("click", function() {
-    document.getElementById("questionPanel").classList.add("hidden");
-    selectedTestId = null;
-});
-
-document.getElementById("logoutBtn").addEventListener("click", async function() {
-    await db.auth.signOut();
-    window.location.href = "login.html";
-});
-
-(async function start() {
-    const allowed = await initialise();
-    if (allowed) {
-        await loadTests();
-    }
-})();
+init();
 </script>
+
+<style media="print">
+header,.sidebar,.actions,.toast{display:none!important}
+main{margin:0;padding:0}
+body{background:white}
+.card{box-shadow:none}
+</style>
 
 </body>
 </html>
