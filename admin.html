@@ -416,18 +416,22 @@ D. Option four
 Answer: C"></textarea>
 
   <div class="notice">
-   Supported format: numbered questions followed by A, B, C and D options and an Answer line.
+   Supports numbered questions, (a)–(d) or A–D options, multiline statements, inline answers, and answer keys headed Answer Key. Review every detected question and answer before importing.
    PDF extraction works with selectable text. Scanned PDFs and complex layouts may require manual correction.
   </div>
 
-  <label>Optional Separate Answer Key</label>
+  <label>Optional Separate Answer-Key PDF</label>
+   <input type="file" id="keyPDF" accept=".pdf,application/pdf">
+   <div class="actions"><button class="btn secondary" onclick="extractKeyPDF()">Extract Answer Key</button></div>
+   <p id="keyStatus" class="muted"></p>
+   <label>Optional Separate Answer Key (extracted or pasted)</label>
   <textarea id="answerKey" placeholder="1. A
 2. C
 3. B"></textarea>
 
   <div class="actions">
    <button class="btn" onclick="previewImport()">Preview Questions</button>
-   <button class="btn success" onclick="saveImportedQuestions()">Import Valid Questions</button>
+   <button class="btn success" id="importSave" onclick="saveImportedQuestions()" disabled>Import Reviewed Questions</button>
   </div>
 
   <div id="importSummary" class="notice"></div>
@@ -1216,264 +1220,131 @@ function openImport(){
  navigate("import");
 }
 
-async function extractPDF(){
+let importBusy=false;
+let previewSource=null;
+let importWarnings=[];
+function parser(){
+ if(!window.AdvancedPDFParser)throw new Error("pdf-parser.js failed to load. Check GitHub deployment.");
+ return window.AdvancedPDFParser;
+}
+function sourceState(){return JSON.stringify([$("importText").value,$("answerKey").value,$("importTest").value]);}
+function invalidateImport(){
+ imported=[]; previewSource=null; importWarnings=[];
+ $("importPreview").replaceChildren();
+ $("importSummary").textContent="Source changed. Preview questions again.";
+ $("importSave").disabled=true;
+}
+["importText","answerKey","importTest","pdfFile","keyPDF"].forEach(id=>$(id).addEventListener(id.endsWith("File")||id==="keyPDF"||id==="importTest"?"change":"input",invalidateImport));
+function setImportBusy(value){
+ importBusy=value;
+ document.querySelectorAll("#import button,#import input,#import textarea,#import select").forEach(el=>el.disabled=value);
+ if(!value)updateImportSummary();
+}
+async function extractSource(fileId,textId,statusId){
+ if(importBusy)return;
+ setImportBusy(true);
  try{
-  const file=$("pdfFile").files[0];
-
-  if(!file)throw new Error("Select a PDF file.");
-
-  if(file.size>25*1024*1024){
-   throw new Error("PDF exceeds the 25 MB limit.");
-  }
-
-  $("pdfStatus").textContent="Extracting PDF...";
-
-  pdfjsLib.GlobalWorkerOptions.workerSrc=
-   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
-  const pdf=await pdfjsLib.getDocument({
-   data:new Uint8Array(await file.arrayBuffer()),
-   isEvalSupported:false
-  }).promise;
-
-  let text="";
-
-  for(let i=1;i<=pdf.numPages;i++){
-   $("pdfStatus").textContent=
-    "Reading page "+i+" of "+pdf.numPages;
-
-   const page=await pdf.getPage(i);
-   const content=await page.getTextContent();
-
-   let previousY=null;
-
-   for(const item of content.items){
-    if(typeof item.str!=="string")continue;
-
-    const y=item.transform?.[5];
-
-    if(previousY!==null && Math.abs(y-previousY)>3){
-     text+="\n";
-    }
-
-    text+=item.str+(item.hasEOL?"\n":" ");
-    previousY=y;
-   }
-
-   text+="\n";
-  }
-
-  $("importText").value=text.trim();
-
-  $("pdfStatus").textContent=text.trim()
-   ?"Extraction complete. Review the extracted text."
-   :"No selectable text found. This PDF may be scanned.";
-
-  imported=[];
-
- }catch(error){
-  $("pdfStatus").textContent=error.message;
-  notify(error.message,true);
- }
-}
-
-function parseQuestions(text,keyText){
- const keys={};
-
- for(const match of keyText.matchAll(
-  /(\d+)\s*[.):=-]\s*([A-D])\b/gi
- )){
-  keys[Number(match[1])]=match[2].toUpperCase();
- }
-
- const lines=text.replace(/\r/g,"").split("\n");
- const parsed=[];
- let current=null;
- let target="question";
-
- function append(value){
-  if(!current)return;
-
-  if(target==="question"){
-   current.question+=" "+value;
-  }else if(letters.includes(target)){
-   current.options[target]+=" "+value;
-  }
- }
-
- function finish(){
-  if(!current)return;
-
-  current.question=current.question.trim();
-
-  letters.forEach(l=>{
-   current.options[l]=(current.options[l]||"").trim();
+  const file=$(fileId).files[0];
+  if(!file)throw new Error("Select a PDF file first.");
+  if(file.size>25*1024*1024)throw new Error("PDF exceeds the 25 MB limit.");
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  $(statusId).textContent="Extracting PDF...";
+  const text=await parser().extractPDF(file,(page,total)=>{
+   $(statusId).textContent=`Reading page ${page} of ${total}`;
   });
-
-  current.answer=keys[current.original_no]||current.answer||"";
-
-  parsed.push(current);
- }
-
- for(let line of lines){
-  line=line.trim();
-  if(!line)continue;
-
-  const q=line.match(/^(?:Q(?:uestion)?\s*)?(\d+)\s*[.)]\s*(.*)$/i);
-
-  if(q){
-   finish();
-
-   current={
-    original_no:Number(q[1]),
-    question:q[2],
-    options:{A:"",B:"",C:"",D:""},
-    answer:""
-   };
-
-   target="question";
-   continue;
-  }
-
-  if(!current)continue;
-
-  const answer=line.match(/^(?:Answer|Ans|Correct Answer)\s*[:.)-]?\s*\(?([A-D])\)?\b/i);
-
-  if(answer){
-   current.answer=answer[1].toUpperCase();
-   target="";
-   continue;
-  }
-
-  const option=line.match(/^\(?([A-D])\s*[.)]\s*(.*)$/i);
-
-  if(option){
-   target=option[1].toUpperCase();
-   current.options[target]=option[2];
-   continue;
-  }
-
-  append(line);
- }
-
- finish();
- return parsed;
+  $(textId).value=text;
+  invalidateImport();
+  $(statusId).textContent="Extraction complete. Review text, then preview questions.";
+ }catch(error){$(statusId).textContent=error.message;notify(error.message,true);}
+ finally{setImportBusy(false);}
 }
-
-function validImport(q){
- return q.question.trim() &&
-  letters.every(l=>q.options[l].trim()) &&
-  letters.includes(q.answer);
-}
-
+function extractPDF(){return extractSource("pdfFile","importText","pdfStatus");}
+function extractKeyPDF(){return extractSource("keyPDF","answerKey","keyStatus");}
+function validImport(q){return parser().validate(q).valid && q.reviewed===true;}
 function previewImport(){
- imported=parseQuestions(
-  $("importText").value,
-  $("answerKey").value
- );
-
- renderImportPreview();
+ if(importBusy)return;
+ try{
+  if(imported.length&&!confirm("Replace the current preview and its edits?"))return;
+  if(!$("importTest").value)throw new Error("Select an examination first.");
+  const result=parser().parse($("importText").value,$("answerKey").value);
+  imported=result.questions.map(q=>({...q,reviewed:false}));
+  importWarnings=result.warnings;
+  previewSource=sourceState();
+  renderImportPreview();
+ }catch(error){notify(error.message,true);}
 }
-
+function updateImportSummary(){
+ const ready=imported.filter(validImport).length;
+ $("importSummary").textContent=imported.length+" questions detected | "+ready+" reviewed and valid | "+(imported.length-ready)+" require review or correction"+(importWarnings.length?"\nWarnings: "+importWarnings.join("; "):"");
+ $("importSave").disabled=importBusy||!imported.length||ready!==imported.length||previewSource!==sourceState();
+}
+function editImported(i,field,value,optionIndex){
+ const q=imported[i];
+ if(field==="options")q.options[optionIndex]=value;
+ else q[field]=value;
+ if(field==="answer"){q.answerSource="Manually selected";q.conflict=false;}
+ q.reviewed=false;
+ $("review-"+i).checked=false;
+ $("reviewStatus-"+i).textContent=parser().validate(q).errors.join(" ")||"Ready for review";
+ updateImportSummary();
+}
+function reviewImported(i,checked){
+ const q=imported[i];
+ const validation=parser().validate(q);
+ q.reviewed=checked&&validation.valid;
+ $("review-"+i).checked=q.reviewed;
+ $("reviewStatus-"+i).textContent=validation.errors.join(" ")||(q.reviewed?"Reviewed":"Ready for review");
+ updateImportSummary();
+}
 function renderImportPreview(){
- const valid=imported.filter(validImport).length;
-
- $("importSummary").textContent=
-  imported.length+" questions detected | "+
-  valid+" valid | "+
-  (imported.length-valid)+" require correction";
-
  $("importPreview").innerHTML=imported.map((q,i)=>`
   <div class="card">
-   <strong>Question ${esc(q.original_no)}</strong>
-
+   <strong>Original question ${esc(q.sourceNumber)}</strong>
+   <p class="muted">Answer source: ${esc(q.answerSource)}</p>
    <label>Question Text</label>
-   <textarea onchange="imported[${i}].question=this.value">${esc(q.question)}</textarea>
-
-   ${letters.map(l=>`
-    <label>Option ${l}</label>
-    <textarea onchange="imported[${i}].options['${l}']=this.value">${esc(q.options[l])}</textarea>
-   `).join("")}
-
+   <textarea oninput="editImported(${i},'question',this.value)">${esc(q.question)}</textarea>
+   ${letters.map((l,j)=>`<label>Option ${l}</label><textarea oninput="editImported(${i},'options',this.value,${j})">${esc(q.options[j])}</textarea>`).join("")}
    <label>Correct Answer</label>
-   <select onchange="imported[${i}].answer=this.value">
+   <select onchange="editImported(${i},'answer',this.value)">
     <option value="">Select answer</option>
-    ${letters.map(l=>`
-     <option ${q.answer===l?"selected":""}>${l}</option>
-    `).join("")}
+    ${letters.map(l=>`<option ${q.answer===l?"selected":""}>${l}</option>`).join("")}
    </select>
-
-   <div class="actions">
-    <button class="btn secondary" onclick="renderImportPreview()">Validate</button>
-    <button class="btn danger" onclick="removeImported(${i})">Remove</button>
-   </div>
-  </div>
- `).join("");
+   <label>Explanation (optional)</label>
+   <textarea oninput="editImported(${i},'explanation',this.value)">${esc(q.explanation)}</textarea>
+   <p id="reviewStatus-${i}" class="muted">${esc(parser().validate(q).errors.join(" ")||(q.reviewed?"Reviewed":"Ready for review"))}</p>
+   <label><input style="width:auto" type="checkbox" id="review-${i}" ${q.reviewed?"checked":""} onchange="reviewImported(${i},this.checked)"> I verified this question, all four options and the correct answer.</label>
+   <button class="btn danger" onclick="removeImported(${i})">Remove</button>
+  </div>`).join("");
+ updateImportSummary();
 }
-
 function removeImported(i){
- imported.splice(i,1);
- renderImportPreview();
+ if(importBusy)return;
+ if(!confirm("Remove this question from the import preview?"))return;
+ imported.splice(i,1);renderImportPreview();
 }
-
 async function saveImportedQuestions(){
+ if(importBusy)return;
  try{
   const id=$("importTest").value;
-
-  if(!id)throw new Error("Select an examination.");
-
+  if(!id||!imported.length||previewSource!==sourceState())throw new Error("Select an examination and preview the current source first.");
+  if(!imported.every(validImport))throw new Error("Correct and review every question before importing.");
+  const title=exams.find(e=>e.id===id)?.title||id;
+  if(!confirm(`Append ${imported.length} reviewed questions to ${title}?`))return;
+  setImportBusy(true);
   await ensureEditable(id);
-
-  if(!imported.length){
-   throw new Error("Preview the questions first.");
-  }
-
-  const valid=imported.filter(validImport);
-
-  if(!valid.length){
-   throw new Error("No valid questions to import.");
-  }
-
-  if(!confirm(
-   "Import "+valid.length+" valid questions? "+
-   (imported.length-valid)+" invalid questions will be skipped."
-  ))return;
-
-  const {data,error}=await db.from("questions")
-   .select("question_no")
-   .eq("test_id",id)
-   .eq("school_id",school.id)
-   .order("question_no",{ascending:false})
-   .limit(1);
-
+  const {data,error}=await db.from("questions").select("question_no").eq("test_id",id).eq("school_id",school.id).order("question_no",{ascending:false}).limit(1);
   check(error);
-
   const start=Number(data?.[0]?.question_no||0);
-
-  const payload=valid.map((q,i)=>({
-   school_id:school.id,
-   test_id:id,
-   question_no:start+i+1,
-   question:q.question.trim(),
-   options:letters.map(l=>q.options[l].trim()),
-   answer:q.answer,
-   explanation:""
-  }));
-
+  const payload=imported.map((q,i)=>({school_id:school.id,test_id:id,question_no:start+i+1,question:q.question.trim(),options:q.options.map(o=>o.trim()),answer:q.answer,explanation:q.explanation.trim()}));
   const response=await db.from("questions").insert(payload);
-
   check(response.error);
-
-  imported=imported.filter(q=>!validImport(q));
+  imported=[];previewSource=null;importWarnings=[];
   renderImportPreview();
-
-  notify(valid.length+" questions imported successfully.");
-
   $("questionTest").value=id;
-
- }catch(error){
-  notify(error.message,true);
- }
+  notify(payload.length+" questions imported successfully.");
+  navigate("questions");
+ }catch(error){notify(error.message,true);}
+ finally{setImportBusy(false);}
 }
 
 function viewResults(id){
