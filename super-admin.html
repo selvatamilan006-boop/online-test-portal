@@ -2,12 +2,566 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Super Admin Dashboard</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Admin | Online Test Portal</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#f3f5f9;
+    color:#172033;
+}
+header{
+    background:#172033;
+    color:white;
+    padding:18px 25px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+}
+header h2{margin:0;font-size:21px}
+header button{
+    background:#e74c3c;
+    color:white;
+    border:0;
+    padding:10px 17px;
+    border-radius:6px;
+    cursor:pointer;
+}
+.container{
+    max-width:1200px;
+    margin:25px auto;
+    padding:0 18px;
+}
+.welcome{margin-bottom:22px}
+.welcome h2{margin:0 0 6px}
+.muted{color:#667085;font-size:14px}
+.stats{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+    gap:16px;
+    margin-bottom:25px;
+}
+.stat,.panel{
+    background:white;
+    border-radius:10px;
+    padding:20px;
+    box-shadow:0 2px 10px rgba(0,0,0,.05);
+}
+.stat h3{font-size:14px;color:#667085;margin:0 0 12px}
+.stat strong{font-size:30px}
+.panel{margin-bottom:22px}
+.panel h3{margin:0 0 18px}
+.form-grid{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:14px;
+}
+.field label{
+    display:block;
+    font-size:13px;
+    font-weight:bold;
+    margin-bottom:6px;
+}
+.field input{
+    width:100%;
+    padding:12px;
+    border:1px solid #d0d5dd;
+    border-radius:6px;
+    font-size:14px;
+}
+.field.full{grid-column:1/-1}
+.primary{
+    background:#2459d3;
+    color:white;
+    border:0;
+    padding:12px 20px;
+    border-radius:6px;
+    cursor:pointer;
+    font-weight:bold;
+    margin-top:15px;
+}
+.primary:disabled{opacity:.6;cursor:not-allowed}
+.table-wrap{overflow-x:auto}
+table{
+    width:100%;
+    border-collapse:collapse;
+    min-width:550px;
+}
+th,td{
+    padding:13px 10px;
+    text-align:left;
+    border-bottom:1px solid #eaecf0;
+    font-size:14px;
+}
+th{background:#f8fafc;color:#475467}
+.status{
+    padding:5px 9px;
+    border-radius:20px;
+    font-size:12px;
+    font-weight:bold;
+}
+.active{background:#dcfae6;color:#067647}
+.inactive{background:#fee4e2;color:#b42318}
+.small-btn{
+    border:0;
+    padding:7px 11px;
+    border-radius:5px;
+    cursor:pointer;
+}
+.deactivate{background:#fee4e2;color:#b42318}
+.activate{background:#dcfae6;color:#067647}
+.message{
+    padding:12px;
+    border-radius:6px;
+    margin:12px 0;
+    display:none;
+    font-size:14px;
+    white-space:pre-wrap;
+}
+.success{background:#dcfae6;color:#067647}
+.error{background:#fee4e2;color:#b42318}
+.loading{color:#667085;padding:12px 0}
+@media(max-width:650px){
+    header{padding:15px}
+    header h2{font-size:17px}
+    .form-grid{grid-template-columns:1fr}
+    .field.full{grid-column:auto}
+}
+</style>
 </head>
+
 <body>
-    <h1>Super Admin Dashboard</h1>
-    <p>Your dashboard page is working!</p>
+
+<header>
+    <h2>Online Test Portal | Super Admin</h2>
+    <button id="logoutBtn">Logout</button>
+</header>
+
+<main class="container">
+
+    <div class="welcome">
+        <h2>Super Admin Dashboard</h2>
+        <div class="muted" id="adminEmail">Checking login...</div>
+    </div>
+
+    <section class="stats">
+        <div class="stat">
+            <h3>Total Schools</h3>
+            <strong id="totalSchools">0</strong>
+        </div>
+        <div class="stat">
+            <h3>Active Schools</h3>
+            <strong id="activeSchools">0</strong>
+        </div>
+        <div class="stat">
+            <h3>School Administrators</h3>
+            <strong id="totalAdmins">0</strong>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h3>Create School and Administrator</h3>
+        <p class="muted">
+            Create a school and its administrator account together.
+            Each administrator will be connected only to that school.
+        </p>
+
+        <div id="createMessage" class="message"></div>
+
+        <form id="createSchoolForm">
+            <div class="form-grid">
+
+                <div class="field">
+                    <label>School / College Name *</label>
+                    <input name="school_name" required
+                           placeholder="Example: ABC Matric School">
+                </div>
+
+                <div class="field">
+                    <label>School Code *</label>
+                    <input name="school_code" required
+                           placeholder="Example: ABC001"
+                           minlength="3" maxlength="20">
+                </div>
+
+                <div class="field">
+                    <label>School Email</label>
+                    <input name="school_email" type="email"
+                           placeholder="school@example.com">
+                </div>
+
+                <div class="field">
+                    <label>School Phone</label>
+                    <input name="school_phone"
+                           placeholder="School contact number">
+                </div>
+
+                <div class="field full">
+                    <label>School Address</label>
+                    <input name="school_address"
+                           placeholder="Full school address">
+                </div>
+
+                <div class="field">
+                    <label>Administrator Name *</label>
+                    <input name="admin_name" required
+                           placeholder="Administrator name">
+                </div>
+
+                <div class="field">
+                    <label>Administrator Email *</label>
+                    <input name="admin_email" type="email" required
+                           placeholder="admin@example.com">
+                </div>
+
+                <div class="field">
+                    <label>Administrator Password *</label>
+                    <input name="admin_password" type="password"
+                           minlength="8" required
+                           placeholder="Minimum 8 characters">
+                </div>
+
+            </div>
+
+            <button type="submit" class="primary" id="createBtn">
+                Create School and Admin
+            </button>
+        </form>
+    </section>
+
+    <section class="panel">
+        <h3>School Management</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>School Name</th>
+                        <th>School Code</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="schoolsTable">
+                    <tr><td colspan="4" class="loading">Loading schools...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h3>School Administrators</h3>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Administrator</th>
+                        <th>School</th>
+                        <th>Email / User ID</th>
+                    </tr>
+                </thead>
+                <tbody id="adminsTable">
+                    <tr><td colspan="3" class="loading">Loading administrators...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<script>
+const config = window.APP_CONFIG;
+
+if (!config || !config.SUPABASE_URL || !config.SUPABASE_ANON_KEY) {
+    document.body.innerHTML =
+        "<h2 style='padding:25px'>Configuration error. Check config.js.</h2>";
+    throw new Error("Supabase configuration is missing.");
+}
+
+const db = window.supabase.createClient(
+    config.SUPABASE_URL,
+    config.SUPABASE_ANON_KEY
+);
+
+let currentUser = null;
+let schoolCache = [];
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#039;"
+    })[char]);
+}
+
+function showMessage(elementId, message, type) {
+    const element = document.getElementById(elementId);
+    element.textContent = message;
+    element.className = "message " + type;
+    element.style.display = "block";
+}
+
+async function checkSuperAdmin() {
+    const { data, error } = await db.auth.getUser();
+
+    if (error || !data.user) {
+        window.location.href = "login.html";
+        return false;
+    }
+
+    currentUser = data.user;
+
+    const { data: profile, error: profileError } = await db
+        .from("profiles")
+        .select("role, full_name")
+        .eq("user_id", currentUser.id)
+        .maybeSingle();
+
+    if (profileError) {
+        alert("Could not verify your profile: " + profileError.message);
+        return false;
+    }
+
+    if (!profile || profile.role !== "super_admin") {
+        alert("Access denied. Super Admin account required.");
+        await db.auth.signOut();
+        window.location.href = "login.html";
+        return false;
+    }
+
+    document.getElementById("adminEmail").textContent =
+        (profile.full_name || "Super Admin") + " | " + currentUser.email;
+
+    return true;
+}
+
+async function loadSchools() {
+    const tbody = document.getElementById("schoolsTable");
+    tbody.innerHTML =
+        '<tr><td colspan="4">Loading schools...</td></tr>';
+
+    const { data, error } = await db
+        .from("schools")
+        .select("id, name, code, active")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        tbody.innerHTML =
+            '<tr><td colspan="4">Error: ' + escapeHTML(error.message) + '</td></tr>';
+        return;
+    }
+
+    schoolCache = data || [];
+
+    document.getElementById("totalSchools").textContent =
+        schoolCache.length;
+
+    document.getElementById("activeSchools").textContent =
+        schoolCache.filter(s => s.active).length;
+
+    if (!schoolCache.length) {
+        tbody.innerHTML =
+            '<tr><td colspan="4">No schools created yet.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = schoolCache.map(school => `
+        <tr>
+            <td>${escapeHTML(school.name)}</td>
+            <td>${escapeHTML(school.code)}</td>
+            <td>
+                <span class="status ${school.active ? "active" : "inactive"}">
+                    ${school.active ? "Active" : "Inactive"}
+                </span>
+            </td>
+            <td>
+                <button
+                    class="small-btn ${school.active ? "deactivate" : "activate"}"
+                    data-school-id="${escapeHTML(school.id)}"
+                    data-active="${school.active ? "true" : "false"}">
+                    ${school.active ? "Deactivate" : "Activate"}
+                </button>
+            </td>
+        </tr>
+    `).join("");
+}
+
+async function loadAdmins() {
+    const tbody = document.getElementById("adminsTable");
+
+    const { data: profiles, error } = await db
+        .from("profiles")
+        .select("user_id, full_name, school_id")
+        .eq("role", "school_admin")
+        .order("full_name");
+
+    if (error) {
+        tbody.innerHTML =
+            '<tr><td colspan="3">Error: ' + escapeHTML(error.message) + '</td></tr>';
+        return;
+    }
+
+    const { data: authUsers, error: usersError } =
+        await db.functions.invoke("list-school-admins");
+
+    // Email addresses are intentionally not exposed by the profiles table.
+    // If the optional listing function is not yet deployed, show the user ID.
+    const emailMap = new Map();
+
+    if (!usersError && authUsers && Array.isArray(authUsers.users)) {
+        authUsers.users.forEach(user => {
+            emailMap.set(user.id, user.email || "");
+        });
+    }
+
+    const schoolsMap = new Map(
+        schoolCache.map(s => [s.id, s.name])
+    );
+
+    document.getElementById("totalAdmins").textContent =
+        (profiles || []).length;
+
+    if (!profiles || profiles.length === 0) {
+        tbody.innerHTML =
+            '<tr><td colspan="3">No administrators created yet.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = profiles.map(profile => `
+        <tr>
+            <td>${escapeHTML(profile.full_name || "Unnamed")}</td>
+            <td>${escapeHTML(schoolsMap.get(profile.school_id) || "Unknown school")}</td>
+            <td>${escapeHTML(emailMap.get(profile.user_id) || profile.user_id)}</td>
+        </tr>
+    `).join("");
+}
+
+async function refreshDashboard() {
+    await loadSchools();
+    await loadAdmins();
+}
+
+document.getElementById("createSchoolForm")
+.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const form = event.target;
+    const button = document.getElementById("createBtn");
+
+    button.disabled = true;
+    button.textContent = "Creating...";
+
+    document.getElementById("createMessage").style.display = "none";
+
+    const formData = new FormData(form);
+
+    const payload = {
+        school_name: formData.get("school_name").trim(),
+        school_code: formData.get("school_code").trim().toUpperCase(),
+        school_email: formData.get("school_email").trim(),
+        school_phone: formData.get("school_phone").trim(),
+        school_address: formData.get("school_address").trim(),
+        admin_name: formData.get("admin_name").trim(),
+        admin_email: formData.get("admin_email").trim(),
+        admin_password: formData.get("admin_password")
+    };
+
+    try {
+        const { data, error } = await db.functions.invoke(
+            "create-school-admin",
+            { body: payload }
+        );
+
+        if (error) {
+            let details = error.message;
+
+            if (error.context && typeof error.context.json === "function") {
+                try {
+                    const response = await error.context.json();
+                    details = response.error || response.message || details;
+                } catch (_) {}
+            }
+
+            throw new Error(details);
+        }
+
+        if (!data || !data.success) {
+            throw new Error(data?.error || "School creation failed.");
+        }
+
+        showMessage(
+            "createMessage",
+            "School and administrator created successfully!\nSchool: " +
+            data.school.name + "\nAdmin: " + data.administrator.email,
+            "success"
+        );
+
+        form.reset();
+        await refreshDashboard();
+
+    } catch (error) {
+        showMessage(
+            "createMessage",
+            "Error: " + (error.message || "Something went wrong."),
+            "error"
+        );
+    } finally {
+        button.disabled = false;
+        button.textContent = "Create School and Admin";
+    }
+});
+
+document.getElementById("schoolsTable")
+.addEventListener("click", async function(event) {
+    const button = event.target.closest("button[data-school-id]");
+    if (!button) return;
+
+    const schoolId = button.dataset.schoolId;
+    const currentlyActive = button.dataset.active === "true";
+
+    const action = currentlyActive ? "deactivate" : "activate";
+
+    if (!confirm("Are you sure you want to " + action + " this school?")) {
+        return;
+    }
+
+    button.disabled = true;
+
+    const { error } = await db
+        .from("schools")
+        .update({ active: !currentlyActive })
+        .eq("id", schoolId);
+
+    if (error) {
+        alert("Could not update school: " + error.message);
+    }
+
+    await loadSchools();
+});
+
+document.getElementById("logoutBtn")
+.addEventListener("click", async function() {
+    await db.auth.signOut();
+    window.location.href = "login.html";
+});
+
+(async function startDashboard() {
+    const allowed = await checkSuperAdmin();
+
+    if (allowed) {
+        await refreshDashboard();
+    }
+})();
+</script>
+
 </body>
 </html>
