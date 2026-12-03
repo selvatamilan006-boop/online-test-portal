@@ -395,7 +395,7 @@ async function loadSchools() {
     `).join("");
 }
 
-async function loadAdmins() {
+async function  async function loadAdmins() {     const tbody = document.getElementById("adminsTable");      const { data: profiles, error } = await db         .from("profiles")         .select("user_id, full_name, school_id")         .eq("role", "school_admin")         .order("full_name");      if (error) {         tbody.innerHTML =             '<tr><td colspan="3">Error: ' + escapeHTML(error.message) + '</td></tr>';         return;     }      const schoolsMap = new Map(         schoolCache.map(s => [s.id, s.name])     );      document.getElementById("totalAdmins").textContent =         (profiles || []).length;      if (!profiles || profiles.length === 0) {         tbody.innerHTML =             '<tr><td colspan="3">No administrators created yet.</td></tr>';         return;     }      tbody.innerHTML = profiles.map(profile => `         <tr>             <td>${escapeHTML(profile.full_name || "Unnamed")}</td>             <td>${escapeHTML(schoolsMap.get(profile.school_id) || "Unknown school")}</td>             <td>${escapeHTML(profile.user_id)}</td>         </tr>     `).join(""); } {
     const tbody = document.getElementById("adminsTable");
 
     const { data: profiles, error } = await db
@@ -447,7 +447,7 @@ async function loadAdmins() {
 
 async function refreshDashboard() {
     await loadSchools();
-    await loadAdmins();
+    await  async function loadAdmins() {     const tbody = document.getElementById("adminsTable");      const { data: profiles, error } = await db         .from("profiles")         .select("user_id, full_name, school_id")         .eq("role", "school_admin")         .order("full_name");      if (error) {         tbody.innerHTML =             '<tr><td colspan="3">Error: ' + escapeHTML(error.message) + '</td></tr>';         return;     }      const schoolsMap = new Map(         schoolCache.map(s => [s.id, s.name])     );      document.getElementById("totalAdmins").textContent =         (profiles || []).length;      if (!profiles || profiles.length === 0) {         tbody.innerHTML =             '<tr><td colspan="3">No administrators created yet.</td></tr>';         return;     }      tbody.innerHTML = profiles.map(profile => `         <tr>             <td>${escapeHTML(profile.full_name || "Unnamed")}</td>             <td>${escapeHTML(schoolsMap.get(profile.school_id) || "Unknown school")}</td>             <td>${escapeHTML(profile.user_id)}</td>         </tr>     `).join(""); };
 }
 
 document.getElementById("createSchoolForm")
