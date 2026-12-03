@@ -264,7 +264,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
  .stat strong{font-size:24px}
 }
 </style>
- <script src="pdf-parser.js"></script>
+ <script src="pdf-parser.js?v=2"></script>
 </head>
 
 <body>
@@ -431,6 +431,7 @@ Answer: C"></textarea>
 
   <div class="actions">
    <button class="btn" onclick="previewImport()">Preview Questions</button>
+   <button class="btn secondary" onclick="reviewAllImported()">Verify All Valid Questions</button>
    <button class="btn success" id="importSave" onclick="saveImportedQuestions()" disabled>Import Reviewed Questions</button>
   </div>
 
@@ -1268,14 +1269,35 @@ function previewImport(){
   if(!$("importTest").value)throw new Error("Select an examination first.");
   const result=parser().parse($("importText").value,$("answerKey").value);
   imported=result.questions.map(q=>({...q,reviewed:false}));
+  // Independently recognise explicit numbered answer-key entries.
+  const explicit=new Map();
+  const key=$('answerKey').value.normalize('NFKC');
+  for(const m of key.matchAll(/(?:^|[\s,;|])(?:Q\s*)?\(?(\d+)\)?\s*[.):=\-–]\s*\(?([A-D])\)?(?=$|[\s,;|.])/gi)){
+   const n=Number(m[1]), a=m[2].toUpperCase();
+   if(!explicit.has(n))explicit.set(n,new Set());
+   explicit.get(n).add(a);
+  }
+  for(const q of imported){
+   const n=Number(q.sourceNumber), matches=explicit.get(n);
+   if(!matches)continue;
+   if(matches.size!==1 || q.conflict || imported.filter(x=>Number(x.sourceNumber)===n).length!==1 || (q.answer && !matches.has(q.answer))){
+    q.answer='';q.conflict=true;q.answerSource='Conflicting or ambiguous key; select manually';
+   }else{q.answer=[...matches][0];q.answerSource='Separate numbered answer key';}
+  }
   importWarnings=result.warnings;
   previewSource=sourceState();
   renderImportPreview();
  }catch(error){notify(error.message,true);}
 }
+function reviewAllImported(){
+ if(importBusy||!imported.length)return;
+ if(!confirm("Confirm that you have checked the text, options and correct answers of all valid questions against the original paper?"))return;
+ imported.forEach(q=>{q.reviewed=parser().validate(q).valid&&!q.conflict;});
+ renderImportPreview();
+}
 function updateImportSummary(){
  const ready=imported.filter(validImport).length;
- $("importSummary").textContent=imported.length+" questions detected | "+ready+" reviewed and valid | "+(imported.length-ready)+" require review or correction"+(importWarnings.length?"\nWarnings: "+importWarnings.join("; "):"");
+ $("importSummary").textContent=imported.length+" questions detected | "+imported.filter(q=>letters.includes(q.answer)).length+" answers assigned | "+ready+" reviewed and valid | "+(imported.length-ready)+" require review or correction"+(importWarnings.length?"\nWarnings: "+importWarnings.join("; "):"");
  $("importSave").disabled=importBusy||!imported.length||ready!==imported.length||previewSource!==sourceState();
 }
 function editImported(i,field,value,optionIndex){
@@ -1307,7 +1329,7 @@ function renderImportPreview(){
    <label>Correct Answer</label>
    <select onchange="editImported(${i},'answer',this.value)">
     <option value="">Select answer</option>
-    ${letters.map(l=>`<option ${q.answer===l?"selected":""}>${l}</option>`).join("")}
+    ${letters.map(l=>`<option value="${l}" ${q.answer===l?"selected":""}>${l}</option>`).join("")}
    </select>
    <label>Explanation (optional)</label>
    <textarea oninput="editImported(${i},'explanation',this.value)">${esc(q.explanation)}</textarea>
