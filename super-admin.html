@@ -1,0 +1,471 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Admin - Online Test Portal</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f5f8;
+    color: #17202a;
+}
+
+header {
+    background: #17202a;
+    color: white;
+    padding: 18px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+header h2 {
+    margin: 0;
+    font-size: 21px;
+}
+
+button {
+    border: none;
+    padding: 11px 17px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.logout {
+    background: #e74c3c;
+    color: white;
+}
+
+.container {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 0 18px;
+}
+
+.welcome {
+    margin-bottom: 25px;
+}
+
+.welcome h2 {
+    margin-bottom: 5px;
+}
+
+.card {
+    background: white;
+    padding: 24px;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    margin-bottom: 25px;
+}
+
+.card h3 {
+    margin-top: 0;
+    margin-bottom: 20px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.field.full {
+    grid-column: 1 / -1;
+}
+
+label {
+    font-size: 14px;
+    font-weight: bold;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccd2d8;
+    border-radius: 6px;
+    font-size: 15px;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 75px;
+}
+
+.primary {
+    background: #1769aa;
+    color: white;
+    margin-top: 18px;
+}
+
+.primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+#message {
+    margin-top: 15px;
+    font-weight: bold;
+    white-space: pre-wrap;
+}
+
+.success {
+    color: #16803c;
+}
+
+.error {
+    color: #c0392b;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 600px;
+}
+
+th, td {
+    padding: 13px;
+    border-bottom: 1px solid #e5e8eb;
+    text-align: left;
+}
+
+th {
+    background: #f4f6f8;
+}
+
+.empty {
+    text-align: center;
+    color: #777;
+    padding: 25px;
+}
+
+.small {
+    color: #68737d;
+    font-size: 13px;
+}
+
+@media(max-width: 650px) {
+    header {
+        padding: 15px;
+    }
+
+    header h2 {
+        font-size: 17px;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .field.full {
+        grid-column: auto;
+    }
+
+    .card {
+        padding: 17px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h2>Online Test Portal — Super Admin</h2>
+    <button class="logout" id="logoutBtn">Logout</button>
+</header>
+
+<div class="container">
+
+    <div class="welcome">
+        <h2>Super Admin Dashboard</h2>
+        <p>Manage schools and their administrator accounts.</p>
+    </div>
+
+    <section class="card">
+        <h3>Create New School</h3>
+
+        <form id="schoolForm">
+
+            <div class="form-grid">
+
+                <div class="field">
+                    <label>School / College Name *</label>
+                    <input id="schoolName" required
+                           placeholder="Example: ABC Higher Secondary School">
+                </div>
+
+                <div class="field">
+                    <label>Unique School Code *</label>
+                    <input id="schoolCode" required
+                           maxlength="20"
+                           placeholder="Example: ABC001">
+                    <span class="small">Use 3–20 letters, numbers, hyphens or underscores.</span>
+                </div>
+
+                <div class="field">
+                    <label>School Email</label>
+                    <input id="schoolEmail" type="email"
+                           placeholder="school@example.com">
+                </div>
+
+                <div class="field">
+                    <label>School Phone</label>
+                    <input id="schoolPhone"
+                           placeholder="School contact number">
+                </div>
+
+                <div class="field full">
+                    <label>School Address</label>
+                    <textarea id="schoolAddress"
+                              placeholder="Enter school address"></textarea>
+                </div>
+
+            </div>
+
+            <hr style="border:0;border-top:1px solid #eee;margin:24px 0;">
+
+            <h3>Create School Administrator Login</h3>
+
+            <div class="form-grid">
+
+                <div class="field">
+                    <label>Administrator Name *</label>
+                    <input id="adminName" required
+                           placeholder="Administrator full name">
+                </div>
+
+                <div class="field">
+                    <label>Administrator Email *</label>
+                    <input id="adminEmail" type="email" required
+                           placeholder="admin@example.com">
+                </div>
+
+                <div class="field">
+                    <label>Administrator Password *</label>
+                    <input id="adminPassword" type="password"
+                           minlength="8" required
+                           placeholder="Minimum 8 characters">
+                </div>
+
+            </div>
+
+            <button class="primary" id="createBtn" type="submit">
+                Create School and Administrator
+            </button>
+
+            <div id="message"></div>
+
+        </form>
+    </section>
+
+
+    <section class="card">
+        <h3>Registered Schools</h3>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>School Name</th>
+                        <th>School Code</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+
+                <tbody id="schoolsTable">
+                    <tr>
+                        <td colspan="4" class="empty">Loading schools...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <button class="primary" id="refreshBtn" type="button">
+            Refresh School List
+        </button>
+    </section>
+
+</div>
+
+<script>
+const db = window.supabase.createClient(
+    window.APP_CONFIG.SUPABASE_URL,
+    window.APP_CONFIG.SUPABASE_ANON_KEY
+);
+
+const form = document.getElementById("schoolForm");
+const message = document.getElementById("message");
+const createBtn = document.getElementById("createBtn");
+const schoolsTable = document.getElementById("schoolsTable");
+
+function showMessage(text, type) {
+    message.textContent = text;
+    message.className = type;
+}
+
+async function checkSuperAdmin() {
+    const { data: sessionData, error: sessionError } =
+        await db.auth.getSession();
+
+    if (sessionError || !sessionData.session) {
+        window.location.href = "login.html";
+        return false;
+    }
+
+    const user = sessionData.session.user;
+
+    const { data: profile, error } = await db
+        .from("profiles")
+        .select("role")
+        .eq("user_id", user.id)
+        .single();
+
+    if (error || !profile || profile.role !== "super_admin") {
+        alert("Access denied. Super Admin account required.");
+        await db.auth.signOut();
+        window.location.href = "login.html";
+        return false;
+    }
+
+    return true;
+}
+
+async function loadSchools() {
+    schoolsTable.innerHTML =
+        '<tr><td colspan="4" class="empty">Loading...</td></tr>';
+
+    const { data, error } = await db
+        .from("schools")
+        .select("id, name, code, email, active")
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        schoolsTable.innerHTML =
+            '<tr><td colspan="4" class="empty">Could not load schools: ' +
+            escapeHtml(error.message) + '</td></tr>';
+        return;
+    }
+
+    if (!data || data.length === 0) {
+        schoolsTable.innerHTML =
+            '<tr><td colspan="4" class="empty">No schools created yet.</td></tr>';
+        return;
+    }
+
+    schoolsTable.innerHTML = data.map(school => `
+        <tr>
+            <td>${escapeHtml(school.name)}</td>
+            <td>${escapeHtml(school.code)}</td>
+            <td>${escapeHtml(school.email || "-")}</td>
+            <td>${school.active ? "Active" : "Inactive"}</td>
+        </tr>
+    `).join("");
+}
+
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
+}
+
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    showMessage("", "");
+    createBtn.disabled = true;
+    createBtn.textContent = "Creating...";
+
+    const payload = {
+        school_name: document.getElementById("schoolName").value.trim(),
+        school_code: document.getElementById("schoolCode").value.trim().toUpperCase(),
+        school_email: document.getElementById("schoolEmail").value.trim(),
+        school_phone: document.getElementById("schoolPhone").value.trim(),
+        school_address: document.getElementById("schoolAddress").value.trim(),
+        admin_name: document.getElementById("adminName").value.trim(),
+        admin_email: document.getElementById("adminEmail").value.trim(),
+        admin_password: document.getElementById("adminPassword").value
+    };
+
+    try {
+        const { data, error } = await db.functions.invoke(
+            "create-school-admin",
+            { body: payload }
+        );
+
+        if (error) {
+            throw new Error(error.message || "Function request failed.");
+        }
+
+        if (!data || !data.success) {
+            throw new Error(data?.error || "School creation failed.");
+        }
+
+        showMessage(
+            "SUCCESS! School and administrator account created.\n" +
+            "School: " + data.school.name + "\n" +
+            "School Code: " + data.school.code + "\n" +
+            "Administrator: " + data.administrator.email,
+            "success"
+        );
+
+        form.reset();
+        await loadSchools();
+
+    } catch (error) {
+        showMessage("ERROR: " + error.message, "error");
+    }
+
+    createBtn.disabled = false;
+    createBtn.textContent = "Create School and Administrator";
+});
+
+document.getElementById("refreshBtn").addEventListener(
+    "click", loadSchools
+);
+
+document.getElementById("logoutBtn").addEventListener(
+    "click", async function() {
+        await db.auth.signOut();
+        window.location.href = "login.html";
+    }
+);
+
+(async function init() {
+    const allowed = await checkSuperAdmin();
+
+    if (allowed) {
+        await loadSchools();
+    }
+})();
+</script>
+
+</body>
+</html>
