@@ -436,6 +436,7 @@ Answer: C"></textarea>
   </div>
 
   <div id="importSummary" class="notice"></div>
+  <div id="importIssues" aria-live="polite"></div>
  </div>
 
  <div id="importPreview"></div>
@@ -1232,6 +1233,7 @@ function sourceState(){return JSON.stringify([$("importText").value,$("answerKey
 function invalidateImport(){
  imported=[]; previewSource=null; importWarnings=[];
  $("importPreview").replaceChildren();
+ $("importIssues").replaceChildren();
  $("importSummary").textContent="Source changed. Preview questions again.";
  $("importSave").disabled=true;
 }
@@ -1261,7 +1263,23 @@ async function extractSource(fileId,textId,statusId){
 }
 function extractPDF(){return extractSource("pdfFile","importText","pdfStatus");}
 function extractKeyPDF(){return extractSource("keyPDF","answerKey","keyStatus");}
-function validImport(q){return parser().validate(q).valid && q.reviewed===true;}
+function importIssues(q){
+ const issues=[];
+ if(!String(q.question||"").trim())issues.push("Question text is missing.");
+ letters.forEach((l,j)=>{if(!String(q.options?.[j]||"").trim())issues.push("Option "+l+" is empty or was not recognised.");});
+ if(q.conflict)issues.push("Conflicting answer keys or ambiguous question numbering. Check the original paper and select the correct answer manually.");
+ if(!letters.includes(q.answer))issues.push("Correct answer is missing or could not be matched to this question number.");
+ return issues;
+}
+function validImport(q){return importIssues(q).length===0 && parser().validate(q).valid && q.reviewed===true;}
+function reviewMessage(q){return importIssues(q).join(" ")||(q.reviewed?"Reviewed":"No validation errors; awaiting verification.");}
+function jumpToImport(i){const card=$("importQuestion-"+i);if(card){card.scrollIntoView({behavior:"smooth",block:"start"});card.focus({preventScroll:true});}}
+function renderImportIssues(){
+ const rows=imported.map((q,i)=>({q,i,issues:importIssues(q)})).filter(r=>r.issues.length);
+ const pending=imported.filter(q=>!importIssues(q).length&&!q.reviewed).length;
+ const duplicates=imported.filter((q,i)=>imported.findIndex(x=>x.sourceNumber===q.sourceNumber)!==i).map(q=>q.sourceNumber);
+ $("importIssues").innerHTML=(!imported.length?"":`<h3>Question error report (${rows.length} questions)</h3>${rows.length?`<div class="table-wrap"><table><thead><tr><th>Original PDF question</th><th>Exact validation issue</th><th>Action</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.q.sourceNumber)} (preview ${r.i+1})</td><td>${r.issues.map(esc).join("<br>")}</td><td><button class="btn secondary" onclick="jumpToImport(${r.i})">Go to question</button></td></tr>`).join("")}</tbody></table></div>`:"<p>No current validation errors detected.</p>"}<p class="muted">${pending} valid questions awaiting verification.</p>${duplicates.length?`<p class="notice">Repeated original question numbers: ${esc([...new Set(duplicates)].join(", "))}. Check numbering and answer mapping before verification.</p>`:""}`);
+}
 function previewImport(){
  if(importBusy)return;
  try{
@@ -1292,12 +1310,13 @@ function previewImport(){
 function reviewAllImported(){
  if(importBusy||!imported.length)return;
  if(!confirm("Confirm that you have checked the text, options and correct answers of all valid questions against the original paper?"))return;
- imported.forEach(q=>{q.reviewed=parser().validate(q).valid&&!q.conflict;});
+ imported.forEach(q=>{q.reviewed=parser().validate(q).valid&&!importIssues(q).length;});
  renderImportPreview();
 }
 function updateImportSummary(){
  const ready=imported.filter(validImport).length;
- $("importSummary").textContent=imported.length+" questions detected | "+imported.filter(q=>letters.includes(q.answer)).length+" answers assigned | "+ready+" reviewed and valid | "+(imported.length-ready)+" require review or correction"+(importWarnings.length?"\nWarnings: "+importWarnings.join("; "):"");
+ $("importSummary").textContent=imported.length+" questions detected | "+imported.filter(q=>letters.includes(q.answer)).length+" answers assigned | "+ready+" reviewed and valid | "+(imported.length-ready)+" require review or correction";
+ renderImportIssues();
  $("importSave").disabled=importBusy||!imported.length||ready!==imported.length||previewSource!==sourceState();
 }
 function editImported(i,field,value,optionIndex){
@@ -1307,20 +1326,20 @@ function editImported(i,field,value,optionIndex){
  if(field==="answer"){q.answerSource="Manually selected";q.conflict=false;}
  q.reviewed=false;
  $("review-"+i).checked=false;
- $("reviewStatus-"+i).textContent=parser().validate(q).errors.join(" ")||"Ready for review";
+ $("reviewStatus-"+i).textContent=reviewMessage(q);
  updateImportSummary();
 }
 function reviewImported(i,checked){
  const q=imported[i];
  const validation=parser().validate(q);
- q.reviewed=checked&&validation.valid;
+ q.reviewed=checked&&validation.valid&&!importIssues(q).length;
  $("review-"+i).checked=q.reviewed;
- $("reviewStatus-"+i).textContent=validation.errors.join(" ")||(q.reviewed?"Reviewed":"Ready for review");
+ $("reviewStatus-"+i).textContent=reviewMessage(q);
  updateImportSummary();
 }
 function renderImportPreview(){
  $("importPreview").innerHTML=imported.map((q,i)=>`
-  <div class="card">
+  <div class="card" id="importQuestion-${i}" tabindex="-1" style="scroll-margin-top:150px">
    <strong>Original question ${esc(q.sourceNumber)}</strong>
    <p class="muted">Answer source: ${esc(q.answerSource)}</p>
    <label>Question Text</label>
@@ -1333,7 +1352,7 @@ function renderImportPreview(){
    </select>
    <label>Explanation (optional)</label>
    <textarea oninput="editImported(${i},'explanation',this.value)">${esc(q.explanation)}</textarea>
-   <p id="reviewStatus-${i}" class="muted">${esc(parser().validate(q).errors.join(" ")||(q.reviewed?"Reviewed":"Ready for review"))}</p>
+   <p id="reviewStatus-${i}" class="muted">${esc(reviewMessage(q))}</p>
    <label><input style="width:auto" type="checkbox" id="review-${i}" ${q.reviewed?"checked":""} onchange="reviewImported(${i},this.checked)"> I verified this question, all four options and the correct answer.</label>
    <button class="btn danger" onclick="removeImported(${i})">Remove</button>
   </div>`).join("");
