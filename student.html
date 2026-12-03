@@ -3,8 +3,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Online Examination Portal</title>
+
+<script src="config.js"></script>
 
 <style>
 :root{
@@ -12,19 +14,22 @@
  --blue:#2563eb;
  --green:#15803d;
  --red:#dc2626;
+ --purple:#7c3aed;
+ --bg:#f1f5f9;
  --border:#dce3ec;
  --muted:#64748b;
- --bg:#f1f5f9;
 }
 
 *{box-sizing:border-box}
+[hidden]{display:none!important}
+
 body{
  margin:0;
- font-family:Arial,system-ui,sans-serif;
  background:var(--bg);
  color:#172033;
+ font-family:Arial,system-ui,sans-serif;
 }
-[hidden]{display:none!important}
+
 button,input{font:inherit}
 button{cursor:pointer}
 button:disabled{opacity:.5;cursor:not-allowed}
@@ -32,317 +37,574 @@ button:disabled{opacity:.5;cursor:not-allowed}
 header{
  position:fixed;
  top:0;left:0;right:0;
- height:100px;
+ height:105px;
  background:var(--navy);
  color:white;
- display:flex;
+ display:grid;
+ grid-template-columns:1fr 2fr 1fr;
  align-items:center;
- justify-content:space-between;
- gap:20px;
  padding:12px 24px;
  z-index:100;
- box-shadow:0 3px 12px #0002;
+ gap:15px;
 }
 
-.clock{min-width:110px;font-size:13px;line-height:1.8}
-.school-brand{
+.header-left{
+ font-size:13px;
+ line-height:1.7;
+}
+
+.header-center{
  display:flex;
  align-items:center;
- gap:15px;
- flex:1;
  justify-content:center;
+ gap:14px;
  text-align:center;
 }
-.logo{
- width:65px;height:65px;
+
+.school-logo{
+ width:65px;
+ height:65px;
  object-fit:contain;
  background:white;
- border-radius:10px;
- padding:4px;
+ border-radius:8px;
+ padding:3px;
 }
-.school-name{font-size:21px;font-weight:750}
-.test-name{font-size:15px;margin-top:5px}
-.standard{font-size:12px;color:#cbd5e1;margin-top:4px}
-.student-info{text-align:right;font-size:13px;line-height:1.7}
-.timer{font-size:24px;font-weight:750;color:#86efac}
+
+.school-name{
+ font-size:20px;
+ font-weight:750;
+}
+
+.test-name{
+ font-size:15px;
+ margin-top:6px;
+}
+
+.standard{
+ font-size:12px;
+ margin-top:5px;
+ color:#cbd5e1;
+}
+
+.header-right{
+ text-align:right;
+ font-size:13px;
+ line-height:1.5;
+}
+
+.timer{
+ font-size:27px;
+ font-weight:800;
+ color:#fde68a;
+ font-variant-numeric:tabular-nums;
+}
+
 .timer.danger{color:#fca5a5}
 
-main{padding:125px 20px 30px}
+.page{
+ max-width:850px;
+ margin:130px auto 25px;
+ padding:0 15px;
+}
+
 .card{
  background:white;
  border:1px solid var(--border);
  border-radius:14px;
- padding:28px;
- max-width:800px;
- margin:0 auto 20px;
- box-shadow:0 4px 20px #00000008;
+ padding:25px;
+ margin-bottom:18px;
+ box-shadow:0 4px 15px #00000008;
 }
 
-h1,h2,h3{margin-top:0}
-h1{font-size:26px}
-h2{font-size:21px}
-.muted{color:var(--muted);font-size:14px}
-label{display:block;font-weight:700;font-size:14px;margin:16px 0 8px}
-input{
+h1{font-size:25px;margin-top:0}
+h2{font-size:20px;margin-top:0}
+
+label{
+ display:block;
+ font-size:14px;
+ font-weight:700;
+ margin:15px 0 8px;
+}
+
+input[type=text]{
  width:100%;
  padding:13px;
  border:1px solid #cbd5e1;
  border-radius:8px;
- outline:none;
 }
-input:focus{border-color:var(--blue)}
+
 .btn{
  border:0;
  border-radius:8px;
- padding:12px 20px;
- font-weight:700;
+ padding:12px 17px;
  background:var(--blue);
  color:white;
+ font-size:14px;
+ font-weight:700;
 }
-.btn.secondary{background:#e2e8f0;color:#172033}
+
+.btn.secondary{
+ background:#e2e8f0;
+ color:#172033;
+}
+
 .btn.success{background:var(--green)}
 .btn.danger{background:var(--red)}
-.full{width:100%;margin-top:18px}
+.btn.review{background:var(--purple)}
 
 .notice{
- padding:15px;
  background:#eff6ff;
  border:1px solid #bfdbfe;
- border-radius:8px;
- line-height:1.6;
+ border-radius:9px;
+ padding:15px;
  margin:15px 0;
-}
-.error{
- background:#fef2f2;
- color:#991b1b;
- padding:14px;
- border-radius:8px;
- margin:12px 0;
- overflow-wrap:anywhere;
-}
-.instructions{line-height:1.9;padding-left:22px}
-.agreement{
- display:flex;
- align-items:flex-start;
- gap:10px;
  font-size:14px;
- line-height:1.6;
+ line-height:1.7;
 }
-.agreement input{width:18px;height:18px;flex-shrink:0}
-.stats{
+
+.error{
+ color:#b91c1c;
+ font-size:14px;
+ white-space:pre-wrap;
+}
+
+.countdown{
+ font-size:36px;
+ font-weight:800;
+ text-align:center;
+ color:var(--blue);
+ margin:20px 0;
+ font-variant-numeric:tabular-nums;
+}
+
+.info-grid{
  display:grid;
- grid-template-columns:repeat(3,1fr);
+ grid-template-columns:repeat(2,1fr);
  gap:12px;
  margin:20px 0;
 }
-.stat{
+
+.info-item{
  background:#f8fafc;
  border:1px solid var(--border);
- border-radius:10px;
- padding:16px 8px;
- text-align:center;
+ padding:15px;
+ border-radius:9px;
 }
-.stat strong{display:block;font-size:25px;margin-bottom:7px}
-.stat span{font-size:12px;color:var(--muted)}
 
-.exam-layout{
+.info-item span{
+ display:block;
+ color:var(--muted);
+ font-size:12px;
+ margin-bottom:7px;
+}
+
+.info-item strong{
+ font-size:18px;
+}
+
+/* EXAMINATION WORKSPACE */
+
+.exam-workspace{
  position:fixed;
- top:100px;bottom:0;left:0;right:0;
- display:grid;
- grid-template-columns:250px minmax(0,1fr);
- gap:12px;
- padding:12px;
-}
-
-.palette{
- background:white;
- border:1px solid var(--border);
- border-radius:12px;
+ top:105px;
+ bottom:0;
+ left:0;
+ right:0;
  display:flex;
  flex-direction:column;
- min-height:0;
- overflow:hidden;
 }
-.palette-top{padding:16px;border-bottom:1px solid var(--border)}
-.palette-scroll{overflow-y:auto;padding:14px;flex:1}
-.numbers{
- display:grid;
- grid-template-columns:repeat(5,1fr);
- gap:8px;
-}
-.number{
- aspect-ratio:1;
- border:1px solid #cbd5e1;
- border-radius:7px;
- background:#f1f5f9;
- color:#334155;
- font-weight:700;
-}
-.number.answered{background:#dcfce7;border-color:#16a34a;color:#166534}
-.number.review{background:#ede9fe;border-color:#8b5cf6;color:#6d28d9}
-.number.current{outline:3px solid #2563eb;outline-offset:1px}
-.legend{font-size:12px;line-height:2;margin-top:15px}
-.dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
-.palette-bottom{padding:14px;border-top:1px solid var(--border)}
 
-.question-area{
- display:flex;
- flex-direction:column;
- min-height:0;
- min-width:0;
+.exam-toolbar{
  background:white;
- border:1px solid var(--border);
- border-radius:12px;
- overflow:hidden;
-}
-.question-heading{
- padding:16px 20px;
  border-bottom:1px solid var(--border);
+ padding:13px 20px;
  display:flex;
  justify-content:space-between;
  gap:10px;
+ font-size:13px;
  font-weight:700;
 }
-.question-scroll{
+
+.exam-layout{
  flex:1;
  min-height:0;
- overflow-y:auto;
- padding:24px;
+ display:grid;
+ grid-template-columns:minmax(0,1fr) 115px 290px;
+ gap:0;
 }
+
+.question-panel{
+ overflow-y:auto;
+ min-height:0;
+ background:white;
+ padding:28px;
+ border-right:1px solid var(--border);
+}
+
+.question-number{
+ color:var(--blue);
+ font-weight:700;
+ font-size:15px;
+ margin-bottom:22px;
+}
+
 .question-text{
- font-size:19px;
+ font-size:21px;
  line-height:1.8;
  white-space:pre-wrap;
  overflow-wrap:anywhere;
- margin-bottom:24px;
-}
-.option{
- padding:15px;
- margin:10px 0;
- background:#f8fafc;
- border:1px solid var(--border);
- border-radius:9px;
- white-space:pre-wrap;
- overflow-wrap:anywhere;
- line-height:1.6;
- cursor:pointer;
-}
-.option.selected{
- border:2px solid var(--blue);
- background:#eff6ff;
-}
-.option-letter{
- display:inline-block;
- font-weight:750;
- margin-right:12px;
- color:var(--blue);
+ margin-bottom:25px;
 }
 
-.answer-panel{
- background:white;
- border-top:1px solid var(--border);
- padding:14px 20px;
+.option{
+ display:flex;
+ align-items:flex-start;
+ gap:13px;
+ padding:16px;
+ border:1px solid var(--border);
+ border-radius:9px;
+ margin-bottom:13px;
+ line-height:1.7;
+ font-size:17px;
+ cursor:pointer;
+ white-space:pre-wrap;
+ overflow-wrap:anywhere;
+}
+
+.option.selected{
+ background:#ecfdf5;
+ border:2px solid var(--green);
+ padding:15px;
+}
+
+.option-letter{
+ width:32px;
+ height:32px;
+ border-radius:50%;
+ background:#e2e8f0;
+ display:flex;
+ align-items:center;
+ justify-content:center;
  flex-shrink:0;
+ font-weight:700;
 }
-.answer-buttons{display:flex;gap:10px;margin:10px 0}
-.answer-button{
- flex:1;
- border:1px solid #cbd5e1;
- background:#f8fafc;
- padding:13px;
- border-radius:8px;
- font-weight:750;
-}
-.answer-button.selected{
- background:var(--blue);
- border-color:var(--blue);
+
+.option.selected .option-letter{
+ background:var(--green);
  color:white;
 }
-.navigation{
- display:flex;
- flex-wrap:wrap;
- gap:8px;
- justify-content:space-between;
- margin-top:14px;
+
+/* FIXED ANSWER COLUMN */
+
+.answer-panel{
+ background:#f8fafc;
+ padding:15px 10px;
+ border-right:1px solid var(--border);
+ overflow-y:auto;
+ text-align:center;
 }
-.navigation .btn{font-size:13px;padding:10px 13px}
-.save-status{font-size:12px;color:var(--muted);margin-top:8px}
+
+.answer-heading{
+ font-size:13px;
+ font-weight:700;
+ margin-bottom:20px;
+}
+
+.answer-button{
+ display:block;
+ width:65px;
+ height:55px;
+ margin:12px auto;
+ border:1px solid #cbd5e1;
+ border-radius:9px;
+ background:white;
+ font-size:21px;
+ font-weight:750;
+}
+
+.answer-button.selected{
+ background:var(--green);
+ color:white;
+ border-color:var(--green);
+}
+
+/* RIGHT SIDE QUESTION PALETTE */
+
+.palette-panel{
+ display:flex;
+ flex-direction:column;
+ background:#f8fafc;
+ min-height:0;
+}
+
+.palette-heading{
+ padding:15px;
+ background:white;
+ border-bottom:1px solid var(--border);
+}
+
+.palette-heading h3{
+ font-size:16px;
+ margin:0 0 10px;
+}
+
+.palette-summary{
+ font-size:12px;
+ line-height:1.8;
+ color:var(--muted);
+}
+
+.palette-scroll{
+ flex:1;
+ min-height:0;
+ overflow-y:auto;
+ padding:15px;
+}
+
+.palette-grid{
+ display:grid;
+ grid-template-columns:repeat(5,minmax(0,1fr));
+ gap:8px;
+}
+
+.palette-button{
+ aspect-ratio:1;
+ border:1px solid #cbd5e1;
+ border-radius:7px;
+ background:#e2e8f0;
+ color:#334155;
+ font-size:13px;
+ font-weight:700;
+ position:relative;
+}
+
+.palette-button.answered{
+ background:var(--green);
+ color:white;
+ border-color:var(--green);
+}
+
+.palette-button.visited{
+ background:var(--red);
+ color:white;
+ border-color:var(--red);
+}
+
+.palette-button.reviewed{
+ background:var(--purple);
+ color:white;
+ border-color:var(--purple);
+}
+
+.palette-button.reviewed.answered::after{
+ content:"✓";
+ position:absolute;
+ right:2px;
+ bottom:0;
+ color:white;
+ font-size:10px;
+}
+
+.palette-button.current{
+ outline:3px solid var(--blue);
+ outline-offset:2px;
+}
+
+.legend{
+ padding:12px 15px;
+ border-top:1px solid var(--border);
+ background:white;
+ font-size:11px;
+ line-height:1.8;
+}
+
+.legend-item{
+ display:flex;
+ align-items:center;
+ gap:7px;
+}
+
+.dot{
+ display:inline-block;
+ width:12px;
+ height:12px;
+ border-radius:3px;
+}
+
+.exam-footer{
+ background:white;
+ border-top:1px solid var(--border);
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:10px;
+ padding:13px 20px;
+ flex-wrap:wrap;
+}
+
+.footer-group{
+ display:flex;
+ gap:8px;
+ flex-wrap:wrap;
+}
+
+.save-status{
+ font-size:11px;
+ color:var(--muted);
+}
 
 .modal{
  position:fixed;
  inset:0;
  background:#0f172a99;
- z-index:500;
  display:flex;
  align-items:center;
  justify-content:center;
+ z-index:300;
  padding:20px;
 }
-.modal-content{
- background:white;
- padding:28px;
- border-radius:15px;
- width:100%;
- max-width:470px;
- box-shadow:0 10px 50px #0003;
-}
-.modal-actions{display:flex;gap:10px;margin-top:20px}
-.modal-actions button{flex:1}
-.finish-icon{
- font-size:52px;
- color:var(--green);
- text-align:center;
-}
-.score{
- font-size:42px;
- font-weight:800;
- color:var(--blue);
- text-align:center;
- margin:15px 0;
-}
-.progress{
- height:8px;
- background:#e2e8f0;
- border-radius:8px;
- overflow:hidden;
- margin-top:10px;
-}
-.progress-fill{height:100%;background:var(--green);width:0%}
 
-@media(max-width:700px){
- header{height:112px;padding:10px;gap:8px}
- .clock{font-size:10px;min-width:65px}
- .logo{width:35px;height:35px}
- .school-brand{gap:6px}
- .school-name{font-size:13px}
+.modal-content{
+ width:100%;
+ max-width:480px;
+ max-height:90vh;
+ overflow:auto;
+ background:white;
+ padding:25px;
+ border-radius:14px;
+}
+
+.result-score{
+ text-align:center;
+ padding:25px;
+ background:#eff6ff;
+ border-radius:12px;
+ margin:20px 0;
+}
+
+.result-score strong{
+ display:block;
+ font-size:44px;
+ color:var(--blue);
+ margin:10px 0;
+}
+
+.result-grid{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:12px;
+}
+
+.result-item{
+ border:1px solid var(--border);
+ border-radius:9px;
+ padding:17px;
+ text-align:center;
+}
+
+.result-item strong{
+ display:block;
+ font-size:25px;
+ margin-top:9px;
+}
+
+.actions{
+ display:flex;
+ flex-wrap:wrap;
+ gap:10px;
+ margin-top:20px;
+}
+
+@media(max-width:900px){
+
+ header{
+  padding:10px;
+  gap:8px;
+ }
+
+ .school-name{font-size:16px}
+ .test-name{font-size:13px}
+
+ .exam-layout{
+  grid-template-columns:minmax(0,1fr) 85px 220px;
+ }
+
+ .question-panel{padding:18px}
+ .question-text{font-size:18px}
+ .option{font-size:15px}
+ .answer-button{width:48px;height:48px}
+
+ .palette-grid{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+ }
+}
+
+@media(max-width:600px){
+
+ header{
+  height:135px;
+  grid-template-columns:1fr 1fr;
+ }
+
+ .header-center{
+  grid-column:1/-1;
+  grid-row:1;
+ }
+
+ .school-logo{width:38px;height:38px}
+ .school-name{font-size:14px}
  .test-name{font-size:12px}
  .standard{font-size:10px}
- .student-info{font-size:10px;max-width:95px;overflow-wrap:anywhere}
- .timer{font-size:19px}
- main{padding:128px 10px 20px}
- .card{padding:20px}
- .exam-layout{
-  top:112px;
-  grid-template-columns:1fr;
-  grid-template-rows:125px minmax(0,1fr);
-  gap:7px;
-  padding:7px;
+
+ .header-left{font-size:11px}
+ .header-right{font-size:11px}
+ .timer{font-size:21px}
+
+ .page{margin-top:150px}
+ .card{padding:17px}
+
+ .exam-workspace{top:135px}
+
+ .exam-toolbar{
+  padding:8px;
+  font-size:11px;
  }
- .palette-top{padding:8px;font-size:12px}
+
+ .exam-layout{
+  grid-template-columns:minmax(0,1fr) 65px;
+  grid-template-rows:minmax(0,1fr) 150px;
+ }
+
+ .question-panel{padding:12px}
+ .question-text{font-size:17px}
+
+ .answer-panel{padding:8px 4px}
+ .answer-button{width:43px;height:43px}
+ .answer-heading{font-size:11px}
+
+ .palette-panel{
+  grid-column:1/-1;
+  border-top:1px solid var(--border);
+ }
+
+ .palette-heading{padding:6px 10px}
+ .palette-heading h3{font-size:12px;margin:0}
+ .palette-summary{font-size:10px}
  .palette-scroll{padding:8px}
- .numbers{grid-template-columns:repeat(10,1fr);gap:5px}
- .number{font-size:11px}
- .legend,.palette-bottom{display:none}
- .question-scroll{padding:15px}
- .question-text{font-size:16px}
- .question-heading{padding:12px;font-size:13px}
- .option{padding:10px;font-size:14px}
- .answer-panel{padding:9px}
- .answer-button{padding:9px}
- .navigation{gap:5px}
- .navigation .btn{font-size:11px;padding:9px}
- .stats{gap:6px}
- .stat{padding:12px 5px}
+ .palette-grid{grid-template-columns:repeat(10,1fr)}
+ .legend{display:none}
+
+ .exam-footer{padding:7px;gap:5px}
+ .footer-group{gap:5px}
+ .btn{padding:9px;font-size:11px}
+ .result-grid{grid-template-columns:repeat(2,1fr)}
+}
+
+@media print{
+ header,.actions,.modal{display:none!important}
+ .page{margin:0;padding:0}
+ body{background:white}
+ .card{box-shadow:none}
 }
 </style>
 </head>
@@ -350,925 +612,1641 @@ input:focus{border-color:var(--blue)}
 <body>
 
 <header>
- <div class="clock">
-  <div id="dateDisplay">--</div>
-  <div id="timeDisplay">--</div>
+
+ <div class="header-left">
+  <div id="headerDate">Loading date...</div>
+  <div id="headerTime">Loading time...</div>
+  <div id="headerSchedule"></div>
  </div>
 
- <div class="school-brand">
-  <img id="schoolLogo" class="logo" alt="School logo" hidden>
+ <div class="header-center">
+  <img id="schoolLogo" class="school-logo"
+  alt="School logo" hidden>
+
   <div>
-   <div id="schoolName" class="school-name">Online Examination</div>
-   <div id="testName" class="test-name">Student Portal</div>
+   <div id="schoolName" class="school-name">
+    Online Examination
+   </div>
+
+   <div id="testName" class="test-name"></div>
    <div id="standard" class="standard"></div>
   </div>
  </div>
 
- <div class="student-info">
-  <div id="headerStudent">Student</div>
-  <div id="headerId"></div>
+ <div class="header-right">
+  <div id="headerStudent"></div>
+  <div id="headerStudentId"></div>
   <div id="timer" class="timer">--:--:--</div>
  </div>
+
 </header>
 
-<main id="main">
+<!-- LOADING -->
 
- <section id="loadingPage" class="card">
-  <h2>Loading examination...</h2>
-  <p class="muted">Please wait.</p>
-  <div id="loadingError" class="error" hidden></div>
-  <button id="retryLoad" class="btn" hidden onclick="location.reload()">Retry</button>
- </section>
-
- <section id="loginPage" class="card" hidden>
-  <h1>Student Registration</h1>
-  <p class="muted">Enter your details to attend the examination.</p>
-
-  <div id="scheduleNotice" class="notice"></div>
-
-  <form id="studentForm">
-   <label for="studentName">Student full name</label>
-   <input id="studentName" maxlength="120" required
-    placeholder="Enter your full name">
-
-   <label for="studentId">Student ID / Roll number</label>
-   <input id="studentId" maxlength="60" required
-    placeholder="Enter your student ID">
-
-   <div id="loginError" class="error" hidden></div>
-
-   <button id="continueButton" class="btn full" type="submit">
-    Continue to Instructions
-   </button>
-  </form>
- </section>
-
- <section id="instructionPage" class="card" hidden>
-  <h1>Examination Instructions</h1>
-
-  <div class="stats">
-   <div class="stat">
-    <strong id="instructionQuestions">0</strong>
-    <span>Total Questions</span>
-   </div>
-   <div class="stat">
-    <strong id="instructionDuration">0</strong>
-    <span>Duration (Minutes)</span>
-   </div>
-   <div class="stat">
-    <strong id="instructionMarks">0</strong>
-    <span>Maximum Marks</span>
-   </div>
-  </div>
-
-  <div class="notice" id="markingRules"></div>
-
-  <ol class="instructions">
-   <li>Read each question carefully before answering.</li>
-   <li>Choose only one answer for each question.</li>
-   <li>Use the question palette to navigate between questions.</li>
-   <li>Use Mark for Review to revisit a question later.</li>
-   <li>You may change your answers before submission.</li>
-   <li>Your answers are saved automatically when connected to the internet.</li>
-   <li>Refreshing the page will not reset the examination timer.</li>
-   <li>Late entry does not extend the scheduled examination deadline.</li>
-   <li>The examination will be submitted automatically when time expires, provided the server is reachable.</li>
-   <li>Do not close the browser or clear browser data during the examination.</li>
-   <li>Once submitted, your answers cannot be changed.</li>
-  </ol>
-
-  <div class="notice" id="startNotice"></div>
-
-  <label class="agreement">
-   <input type="checkbox" id="agree">
-   <span>I have read and understood all the examination instructions.</span>
-  </label>
-
-  <div id="startError" class="error" hidden></div>
-
-  <button id="startButton" class="btn success full" disabled>
-   Start Examination
-  </button>
-
-  <button class="btn secondary full" onclick="showPage('loginPage')">
-   Back
-  </button>
- </section>
-
- <section id="finishPage" class="card" hidden>
-  <div class="finish-icon">&#10003;</div>
-  <h1 style="text-align:center">Examination Completed</h1>
-  <p style="text-align:center" class="muted">
-   Your examination has been submitted successfully.
-  </p>
-
-  <div id="resultStudent" style="text-align:center"></div>
-  <div id="resultScore" class="score"></div>
-
-  <div class="stats">
-   <div class="stat"><strong id="rTotal">0</strong><span>Total Questions</span></div>
-   <div class="stat"><strong id="rAttempted">0</strong><span>Attempted</span></div>
-   <div class="stat"><strong id="rUnanswered">0</strong><span>Unattempted</span></div>
-   <div class="stat"><strong id="rCorrect" style="color:green">0</strong><span>Correct</span></div>
-   <div class="stat"><strong id="rWrong" style="color:#dc2626">0</strong><span>Incorrect</span></div>
-   <div class="stat"><strong id="rPercentage">0%</strong><span>Percentage</span></div>
-  </div>
-
-  <div class="notice" style="text-align:center">
-   Your result has been recorded. You may safely close this page.
-  </div>
-
-  <button class="btn full" onclick="window.print()">Print Result</button>
- </section>
-
-</main>
-
-<section id="examPage" class="exam-layout" hidden>
-
- <aside class="palette">
-  <div class="palette-top">
-   <strong>Question Palette</strong>
-   <div id="paletteSummary" class="muted"></div>
-   <div class="progress">
-    <div id="progressFill" class="progress-fill"></div>
-   </div>
-  </div>
-
-  <div class="palette-scroll">
-   <div id="questionNumbers" class="numbers"></div>
-
-   <div class="legend">
-    <div><span class="dot" style="background:#dcfce7"></span>Answered</div>
-    <div><span class="dot" style="background:#e2e8f0"></span>Unanswered</div>
-    <div><span class="dot" style="background:#ede9fe"></span>Marked for review</div>
-   </div>
-  </div>
-
-  <div class="palette-bottom">
-   <button class="btn success full" onclick="openSubmit()">
-    Submit Examination
-   </button>
-  </div>
- </aside>
-
- <div class="question-area">
-
-  <div class="question-heading">
-   <span id="questionHeading">Question 1</span>
-   <span id="questionMarks"></span>
-  </div>
-
-  <div class="question-scroll" id="questionScroll">
-   <div id="questionText" class="question-text"></div>
-   <div id="questionOptions"></div>
-  </div>
-
-  <div class="answer-panel">
-   <strong style="font-size:13px">Select your answer</strong>
-   <div class="answer-buttons" id="answerButtons"></div>
-
-   <div class="navigation">
-    <button class="btn secondary" id="prevButton" onclick="move(-1)">Previous</button>
-    <button class="btn secondary" onclick="clearAnswer()">Clear</button>
-    <button class="btn secondary" id="reviewButton" onclick="toggleReview()">Mark for Review</button>
-    <button class="btn" id="nextButton" onclick="move(1)">Save & Next</button>
-    <button class="btn success" onclick="openSubmit()">Submit</button>
-   </div>
-
-   <div id="saveStatus" class="save-status" aria-live="polite">
-    Ready
-   </div>
-  </div>
-
+<section id="loadingPage" class="page">
+ <div class="card">
+  <h2>Loading Examination...</h2>
+  <p>Please wait.</p>
+  <p id="loadingError" class="error"></p>
+  <button id="retryButton" class="btn"
+  onclick="location.reload()" hidden>Retry</button>
  </div>
 </section>
 
-<div id="submitModal" class="modal" hidden>
- <div class="modal-content">
-  <h2>Submit Examination?</h2>
-  <p>Are you sure you want to submit your examination?</p>
+<!-- REGISTRATION -->
 
-  <div class="stats">
-   <div class="stat"><strong id="mTotal">0</strong><span>Total</span></div>
-   <div class="stat"><strong id="mAttempted">0</strong><span>Attempted</span></div>
-   <div class="stat"><strong id="mUnanswered">0</strong><span>Unattempted</span></div>
-  </div>
+<section id="registrationPage" class="page" hidden>
 
-  <p class="muted">You cannot change your answers after submission.</p>
-  <div id="submitError" class="error" hidden></div>
+ <div class="card">
 
-  <div class="modal-actions">
-   <button id="cancelSubmit" class="btn secondary" onclick="closeSubmit()">Cancel</button>
-   <button id="confirmSubmit" class="btn success" onclick="submitExam()">Yes, Submit</button>
-  </div>
+  <h1>Student Registration</h1>
+
+  <div id="registrationInfo" class="info-grid"></div>
+
+  <form id="registrationForm">
+
+   <label>Student Name</label>
+   <input id="studentName" type="text"
+   required maxlength="150" autocomplete="off">
+
+   <label>Student ID / Roll Number</label>
+   <input id="studentId" type="text"
+   required maxlength="100" autocomplete="off">
+
+   <div class="notice">
+    Enter your correct name and school-issued student ID.
+    Only one examination session is permitted per student ID.
+   </div>
+
+   <button class="btn" type="submit">
+    Continue to Instructions
+   </button>
+
+  </form>
+
  </div>
+
+</section>
+
+<!-- INSTRUCTIONS -->
+
+<section id="instructionsPage" class="page" hidden>
+
+ <div class="card">
+
+  <h1>Examination Instructions</h1>
+
+  <div id="instructionInfo" class="info-grid"></div>
+
+  <ol style="line-height:1.9;padding-left:23px">
+
+   <li>Read each question carefully before answering.</li>
+
+   <li>Select one answer from A, B, C or D.</li>
+
+   <li>Use the question palette to navigate between questions.</li>
+
+   <li>Use Clear Response to remove your selected answer.</li>
+
+   <li>Mark for Review allows you to revisit a question later.</li>
+
+   <li>Answers are saved automatically while connected to the server.</li>
+
+   <li>Late entry does not extend the scheduled examination deadline.</li>
+
+   <li>Answers received after the deadline will not be accepted.</li>
+
+   <li>Do not use another student's ID or share your session.</li>
+
+   <li>Once submitted, your examination cannot be changed.</li>
+
+  </ol>
+
+  <div id="waitingNotice" class="notice" hidden>
+   Examination starts in:
+   <div id="startCountdown" class="countdown"></div>
+  </div>
+
+  <p id="instructionError" class="error"></p>
+
+  <label style="display:flex;gap:10px;align-items:center">
+   <input id="agree" type="checkbox"
+   onchange="updateStartButton()">
+
+   I have read and understood the instructions.
+  </label>
+
+  <div class="actions">
+
+   <button id="startButton" class="btn success"
+   onclick="startExam()" disabled>
+
+    Start Examination
+
+   </button>
+
+   <button class="btn secondary"
+   onclick="showPage('registrationPage')">
+
+    Back
+
+   </button>
+
+  </div>
+
+ </div>
+
+</section>
+
+<!-- EXAMINATION -->
+
+<section id="examPage" class="exam-workspace" hidden>
+
+ <div class="exam-toolbar">
+  <span id="questionPosition"></span>
+  <span id="markingScheme"></span>
+  <span id="saveStatus" class="save-status"></span>
+ </div>
+
+ <div class="exam-layout">
+
+  <!-- LARGE QUESTION AREA -->
+
+  <div id="questionPanel" class="question-panel">
+
+   <div id="questionNumber" class="question-number"></div>
+
+   <div id="questionText" class="question-text"></div>
+
+   <div id="questionOptions"></div>
+
+  </div>
+
+  <!-- SEPARATE ANSWER COLUMN -->
+
+  <aside class="answer-panel">
+
+   <div class="answer-heading">Select Answer</div>
+
+   <button class="answer-button"
+   data-letter="A" onclick="selectAnswer('A')">A</button>
+
+   <button class="answer-button"
+   data-letter="B" onclick="selectAnswer('B')">B</button>
+
+   <button class="answer-button"
+   data-letter="C" onclick="selectAnswer('C')">C</button>
+
+   <button class="answer-button"
+   data-letter="D" onclick="selectAnswer('D')">D</button>
+
+  </aside>
+
+  <!-- RIGHT QUESTION PALETTE -->
+
+  <aside class="palette-panel">
+
+   <div class="palette-heading">
+    <h3>Question Palette</h3>
+    <div id="paletteSummary" class="palette-summary"></div>
+   </div>
+
+   <div class="palette-scroll">
+    <div id="palette" class="palette-grid"></div>
+   </div>
+
+   <div class="legend">
+
+    <div class="legend-item">
+     <span class="dot" style="background:#15803d"></span>
+     Answered
+    </div>
+
+    <div class="legend-item">
+     <span class="dot" style="background:#dc2626"></span>
+     Visited but unanswered
+    </div>
+
+    <div class="legend-item">
+     <span class="dot" style="background:#e2e8f0"></span>
+     Not visited
+    </div>
+
+    <div class="legend-item">
+     <span class="dot" style="background:#7c3aed"></span>
+     Marked for review
+    </div>
+
+    <div class="legend-item">
+     <span class="dot"
+     style="border:2px solid #2563eb"></span>
+     Current question
+    </div>
+
+   </div>
+
+  </aside>
+
+ </div>
+
+ <footer class="exam-footer">
+
+  <div class="footer-group">
+
+   <button id="previousButton" class="btn secondary"
+   onclick="goToQuestion(current-1)">Previous</button>
+
+   <button class="btn secondary"
+   onclick="clearAnswer()">Clear Response</button>
+
+  </div>
+
+  <div class="footer-group">
+
+   <button id="reviewButton" class="btn review"
+   onclick="toggleReview()">Mark for Review</button>
+
+   <button id="nextButton" class="btn"
+   onclick="goToQuestion(current+1)">Save &amp; Next</button>
+
+   <button class="btn success"
+   onclick="confirmSubmission()">Submit Exam</button>
+
+  </div>
+
+ </footer>
+
+</section>
+
+<!-- SUBMISSION CONFIRMATION -->
+
+<div id="submitModal" class="modal" hidden>
+
+ <div class="modal-content">
+
+  <h2>Confirm Examination Submission</h2>
+
+  <p>Do you really want to submit your examination?</p>
+
+  <div id="submitSummary" class="info-grid"></div>
+
+  <div class="notice">
+   You cannot change your answers after submission.
+  </div>
+
+  <div class="actions">
+
+   <button class="btn secondary"
+   onclick="$('submitModal').hidden=true">
+
+    Continue Examination
+
+   </button>
+
+   <button id="confirmSubmitButton" class="btn success"
+   onclick="submitExam()">
+
+    Yes, Submit
+
+   </button>
+
+  </div>
+
+ </div>
+
 </div>
 
-<script src="config.js"></script>
+<!-- FINISH PAGE -->
+
+<section id="finishPage" class="page" hidden>
+
+ <div class="card">
+
+  <h1 style="color:#15803d">Examination Completed</h1>
+
+  <p id="finishStudent"></p>
+
+  <div class="result-score">
+   Final Score
+   <strong id="finalScore">0</strong>
+   <div id="finalPercentage"></div>
+  </div>
+
+  <div id="resultGrid" class="result-grid"></div>
+
+  <div id="finishMessage" class="notice">
+   Your examination has been submitted successfully.
+  </div>
+
+  <div class="actions">
+   <button class="btn" onclick="window.print()">
+    Print / Save Result
+   </button>
+  </div>
+
+ </div>
+
+</section>
+
+<!-- CLOSED PAGE -->
+
+<section id="closedPage" class="page" hidden>
+ <div class="card">
+  <h1>Examination Closed</h1>
+  <p id="closedMessage">
+   The permitted examination time has ended.
+  </p>
+  <p>Please contact your school administrator if required.</p>
+ </div>
+</section>
 
 <script>
 "use strict";
 
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
 
-const params = new URLSearchParams(location.search);
-const schoolCode = (params.get("school") || "").trim().toUpperCase();
-const testSlug = (params.get("test") || "").trim();
+const params=new URLSearchParams(location.search);
 
-const storageKey =
- "exam-session:" + schoolCode + ":" + testSlug;
+const schoolCode=(params.get("school")||"").trim();
+const testSlug=(params.get("test")||"").trim();
 
-let details = null;
-let token = "";
-let questions = [];
-let answers = {};
-let reviewed = new Set();
-let current = 0;
-let deadline = 0;
-let serverOffset = 0;
-let examActive = false;
-let submitting = false;
-let starting = false;
-let saveQueue = Promise.resolve();
-let saveTimer = null;
-let retrySubmitAt = 0;
+const storageKey=
+ "exam-session:"+schoolCode+":"+testSlug;
 
-const letters = ["A","B","C","D"];
+const apiUrl=
+ window.APP_CONFIG.SUPABASE_URL.replace(/\/$/,"")+
+ "/functions/v1/student-exam";
 
-function showPage(id){
- ["loadingPage","loginPage","instructionPage",
-  "examPage","finishPage"].forEach(page=>{
-   $(page).hidden = page !== id;
- });
- $("main").hidden = id === "examPage";
+const apiKey=window.APP_CONFIG.SUPABASE_ANON_KEY;
+
+let school={};
+let test={};
+
+let examStatus="";
+let scheduledEnd=null;
+
+let studentName="";
+let studentId="";
+
+let token="";
+let questions=[];
+let answers={};
+
+let visited=new Set();
+let reviewed=new Set();
+
+let current=0;
+let deadline=0;
+
+let serverOffset=0;
+let finished=false;
+let submitting=false;
+let starting=false;
+
+let dirty=false;
+let revision=0;
+
+let saveTimer=null;
+let saveQueue=Promise.resolve();
+
+let autoSubmitAt=0;
+let lastSync=0;
+let syncing=false;
+
+function esc(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[c]));
 }
 
-function showError(id,message){
- $(id).textContent = message;
- $(id).hidden = false;
+function now(){
+ return Date.now()+serverOffset;
 }
 
-function hideError(id){
- $(id).hidden = true;
-}
+function syncClock(value){
+ if(!value)return;
 
-function syncClock(serverTime){
- if(serverTime){
-  const time = Date.parse(serverTime);
-  if(Number.isFinite(time)){
-   serverOffset = time - Date.now();
-  }
+ const serverTime=Date.parse(value);
+
+ if(Number.isFinite(serverTime)){
+  serverOffset=serverTime-Date.now();
  }
 }
 
-function serverNow(){
- return Date.now() + serverOffset;
+function formatDuration(ms){
+
+ const seconds=Math.max(0,Math.ceil(ms/1000));
+
+ const h=Math.floor(seconds/3600);
+ const m=Math.floor((seconds%3600)/60);
+ const s=seconds%60;
+
+ return [h,m,s].map(n=>
+  String(n).padStart(2,"0")
+ ).join(":");
+
 }
 
-function formatTime(ms){
- const seconds = Math.max(0,Math.ceil(ms/1000));
- const h = Math.floor(seconds/3600);
- const m = Math.floor(seconds%3600/60);
- const s = seconds%60;
- return [h,m,s].map(n=>String(n).padStart(2,"0")).join(":");
-}
+function formatIST(value){
 
-function formatDate(value){
  if(!value)return "Not scheduled";
+
  return new Date(value).toLocaleString("en-IN",{
   timeZone:"Asia/Kolkata",
   dateStyle:"medium",
   timeStyle:"short"
  })+" IST";
+
+}
+
+function showPage(id){
+
+ [
+  "loadingPage",
+  "registrationPage",
+  "instructionsPage",
+  "examPage",
+  "finishPage",
+  "closedPage"
+ ].forEach(page=>{
+  $(page).hidden=page!==id;
+ });
+
 }
 
 async function api(action,payload={}){
- const config = window.APP_CONFIG;
 
- if(!config?.SUPABASE_URL || !config?.SUPABASE_ANON_KEY){
-  throw new Error("Portal configuration is missing.");
- }
+ const controller=new AbortController();
 
- const controller = new AbortController();
- const timeout = setTimeout(()=>controller.abort(),15000);
+ const timeout=setTimeout(()=>{
+  controller.abort();
+ },15000);
 
  try{
-  const response = await fetch(
-   config.SUPABASE_URL.replace(/\/$/,"")+
-   "/functions/v1/student-exam",
-   {
-    method:"POST",
-    headers:{
-     "Content-Type":"application/json",
-     "apikey":config.SUPABASE_ANON_KEY
-    },
-    body:JSON.stringify({action,...payload}),
-    signal:controller.signal
-   }
-  );
 
-  const data = await response.json();
+  const response=await fetch(apiUrl,{
 
-  if(!response.ok || data.error){
-   const error = new Error(data.error || "Server request failed.");
-   error.status = response.status;
-   throw error;
+   method:"POST",
+
+   headers:{
+    "Content-Type":"application/json",
+    "apikey":apiKey
+   },
+
+   body:JSON.stringify({
+    action,
+    ...payload
+   }),
+
+   signal:controller.signal
+
+  });
+
+  const data=await response.json();
+
+  if(!response.ok||data.error||data.success===false){
+
+   throw new Error(
+    data.error||
+    data.message||
+    "Unable to complete examination request."
+   );
+
   }
 
   syncClock(data.server_time);
+
   return data;
 
  }finally{
+
   clearTimeout(timeout);
+
  }
+
 }
 
-function setHeader(data){
- $("schoolName").textContent =
-  data.school?.name || "Online Examination";
+function applyDetails(data){
 
- $("testName").textContent =
-  data.test?.title || "Student Portal";
+ if(data.school)school={...school,...data.school};
 
- $("standard").textContent =
-  data.test?.standard ? "Standard: "+data.test.standard : "";
+ if(data.test)test={...test,...data.test};
 
- const logo = data.school?.logo_url;
- $("schoolLogo").hidden = true;
+ if(data.exam_status)examStatus=data.exam_status;
 
- if(logo){
-  try{
-   const url = new URL(logo);
-   if(url.protocol==="https:"){
-    $("schoolLogo").src = url.href;
-    $("schoolLogo").hidden = false;
-   }
-  }catch{}
+ if(data.scheduled_end!==undefined){
+  scheduledEnd=data.scheduled_end;
  }
 
- if(data.student_name){
-  $("headerStudent").textContent = data.student_name;
-  $("headerId").textContent = "ID: "+data.student_id;
+ $("schoolName").textContent=school.name||"Online Examination";
+
+ $("testName").textContent=test.title||"";
+
+ $("standard").textContent=
+  test.standard||test.school_standard
+  ?"Standard: "+(test.standard||test.school_standard)
+  :"";
+
+ const logo=$("schoolLogo");
+
+ if(school.logo_url&&/^https:\/\//i.test(school.logo_url)){
+
+  logo.src=school.logo_url;
+  logo.hidden=false;
+
+  logo.onerror=()=>logo.hidden=true;
+
+ }else{
+
+  logo.hidden=true;
+
  }
+
+ $("headerSchedule").textContent=
+  test.start_at?"Starts: "+formatIST(test.start_at):"";
+
+ updateHeaderStudent();
+
 }
 
-$("schoolLogo").onerror = ()=>{
- $("schoolLogo").hidden = true;
-};
+function updateHeaderStudent(){
 
-function persist(){
- if(!token)return;
+ $("headerStudent").textContent=studentName;
 
- try{
-  localStorage.setItem(storageKey,JSON.stringify({
-   token,
-   answers,
-   reviewed:[...reviewed],
-   current
-  }));
- }catch{
-  $("saveStatus").textContent =
-   "Browser storage unavailable. Keep this page open.";
- }
+ $("headerStudentId").textContent=
+  studentId?"ID: "+studentId:"";
+
 }
 
 function readLocal(){
+
  try{
-  return JSON.parse(localStorage.getItem(storageKey)||"null");
+  return JSON.parse(
+   localStorage.getItem(storageKey)||"null"
+  );
  }catch{
   return null;
  }
+
 }
 
-function updateSchedule(){
- if(!details || examActive)return;
+function persist(){
 
- const start = details.test.start_at
-  ? Date.parse(details.test.start_at) : null;
+ if(!token)return;
 
- const end = details.scheduled_end
-  ? Date.parse(details.scheduled_end) : null;
+ try{
 
- const now = serverNow();
- let message;
- let allowed = true;
+  localStorage.setItem(storageKey,JSON.stringify({
 
- if(end!==null && now>=end){
-  message = "This examination has ended.";
-  allowed = false;
- }else if(start!==null && now<start){
-  message = "Examination starts in "+formatTime(start-now)
-   +". Scheduled start: "+formatDate(details.test.start_at);
-  allowed = false;
- }else{
-  message = "Examination is open.";
+   token,
+   answers,
+   visited:[...visited],
+   reviewed:[...reviewed],
+   current,
+   dirty
 
-  if(end!==null){
-   message += " Remaining time: "+formatTime(end-now);
-  }
+  }));
+
+ }catch{
+
+  $("saveStatus").textContent=
+   "Browser storage unavailable";
+
  }
 
- $("scheduleNotice").textContent = message;
- $("startNotice").textContent = message;
-
- $("startButton").disabled =
-  !allowed || !$("agree").checked || starting;
-
- $("continueButton").disabled =
-  end!==null && now>=end;
 }
 
-async function load(){
+function infoHTML(items){
+
+ return items.map(([label,value])=>`
+
+  <div class="info-item">
+
+   <span>${esc(label)}</span>
+
+   <strong>${esc(value)}</strong>
+
+  </div>
+
+ `).join("");
+
+}
+
+function renderInfo(){
+
+ const items=[
+
+  ["Examination",test.title||"—"],
+
+  ["Standard",test.standard||test.school_standard||"—"],
+
+  ["Duration",(test.minutes||0)+" minutes"],
+
+  ["Total Questions",test.total_questions??"—"],
+
+  ["Marks per Question",test.marks??1],
+
+  ["Negative Marks",test.negative??0],
+
+  ["Scheduled Start",formatIST(test.start_at)],
+
+  ["Scheduled End",formatIST(scheduledEnd)]
+
+ ];
+
+ $("registrationInfo").innerHTML=infoHTML(items);
+
+ $("instructionInfo").innerHTML=infoHTML(items);
+
+}
+
+async function init(){
+
  try{
-  if(!schoolCode || !testSlug){
-   throw new Error("Invalid examination link. Contact your school administrator.");
+
+  if(!schoolCode||!testSlug){
+   throw new Error("Invalid examination link.");
   }
 
-  const local = readLocal();
+  const saved=readLocal();
 
-  if(local?.token){
-   token = local.token;
+  if(saved?.token){
 
-   const resumed = await api("resume",{token});
+   token=saved.token;
 
-   if(resumed.finished){
+   const resumed=await api("resume",{token});
+
+   applyDetails(resumed);
+
+   visited=new Set(saved.visited||[]);
+   reviewed=new Set(saved.reviewed||[]);
+
+   if(resumed.finished||resumed.result){
+
     showResult(resumed.result);
+
     return;
+
    }
 
-   const localAnswers = local.answers || {};
-
-   enterExam({
-    ...resumed,
-    token,
-    answers:{
-     ...resumed.answers,
-     ...localAnswers
-    }
-   },local);
-
-   // Restore the complete local answer state, including cleared answers.
-   if(local.answers){
-    answers = {...local.answers};
-    renderQuestion();
-    persist();
-    queueSave();
-   }
+   loadSession(resumed,saved);
 
    return;
+
   }
 
-  details = await api("details",{
+  const details=await api("details",{
+
    school_code:schoolCode,
+
    test_slug:testSlug
+
   });
 
-  setHeader(details);
+  applyDetails(details);
 
-  $("instructionQuestions").textContent =
-   details.test.total_questions;
+  renderInfo();
 
-  $("instructionDuration").textContent =
-   details.test.minutes;
+  if(examStatus==="closed"){
 
-  $("instructionMarks").textContent =
-   Number(details.test.total_questions)*Number(details.test.marks);
+   showPage("closedPage");
 
-  $("markingRules").textContent =
-   "Correct answer: +"+details.test.marks+
-   " marks | Incorrect answer: -"+details.test.negative+
-   " marks | Unanswered: 0 marks";
+   return;
 
-  showPage("loginPage");
-  updateSchedule();
+  }
+
+  showPage("registrationPage");
 
  }catch(error){
+
   showPage("loadingPage");
-  showError("loadingError",error.message);
-  $("retryLoad").hidden = false;
+
+  $("loadingError").textContent=error.message;
+
+  $("retryButton").hidden=false;
+
  }
+
 }
 
-$("studentForm").addEventListener("submit",event=>{
+$("registrationForm").addEventListener("submit",event=>{
+
  event.preventDefault();
 
- if(!$("studentName").value.trim() ||
-    !$("studentId").value.trim()){
-  showError("loginError","Enter your name and student ID.");
+ studentName=$("studentName").value.trim();
+
+ studentId=$("studentId").value.trim();
+
+ if(!studentName||!studentId){
+
+  alert("Enter your name and student ID.");
+
   return;
+
  }
 
- hideError("loginError");
- showPage("instructionPage");
- updateSchedule();
+ updateHeaderStudent();
+
+ $("agree").checked=false;
+
+ $("instructionError").textContent="";
+
+ showPage("instructionsPage");
+
+ updateStartButton();
+
 });
 
-$("agree").addEventListener("change",updateSchedule);
+function updateStartButton(){
 
-$("startButton").addEventListener("click",async()=>{
+ const waiting=
+  test.start_at&&now()<Date.parse(test.start_at);
 
- if(starting)return;
+ const closed=
+  examStatus==="closed"||
+  (scheduledEnd&&now()>=Date.parse(scheduledEnd));
 
- starting = true;
- $("startButton").disabled = true;
- $("startButton").textContent = "Starting...";
- hideError("startError");
+ $("waitingNotice").hidden=!waiting;
+
+ $("startButton").disabled=
+  !$("agree").checked||waiting||closed||starting;
+
+ if(waiting){
+
+  $("startCountdown").textContent=
+   formatDuration(Date.parse(test.start_at)-now());
+
+ }
+
+ if(closed&&!token){
+
+  showPage("closedPage");
+
+ }
+
+}
+
+async function startExam(){
+
+ if(starting||!$("agree").checked)return;
+
+ starting=true;
+
+ updateStartButton();
+
+ $("instructionError").textContent="";
 
  try{
-  const data = await api("start",{
+
+  const data=await api("start",{
+
    school_code:schoolCode,
+
    test_slug:testSlug,
-   student_name:$("studentName").value.trim(),
-   student_id:$("studentId").value.trim()
+
+   student_name:studentName,
+
+   student_id:studentId
+
   });
 
-  enterExam(data);
+  token=data.token;
+
+  if(!token){
+
+   throw new Error("Examination session token missing.");
+
+  }
+
+  visited=new Set();
+  reviewed=new Set();
+
+  loadSession(data);
 
  }catch(error){
-  showError("startError",error.message);
+
+  $("instructionError").textContent=error.message;
 
  }finally{
-  starting = false;
-  $("startButton").textContent = "Start Examination";
-  updateSchedule();
- }
-});
 
-function enterExam(data,local=null){
- token = data.token || token;
- questions = data.questions || [];
- answers = data.answers || {};
- reviewed = new Set(local?.reviewed || []);
- current = Math.min(
-  Math.max(0,Number(local?.current)||0),
-  questions.length-1
- );
+  starting=false;
 
- deadline = Date.parse(data.deadline_at);
+  updateStartButton();
 
- if(!questions.length || !Number.isFinite(deadline)){
-  throw new Error("Examination data is incomplete.");
  }
 
- details = data;
- examActive = true;
+}
 
- setHeader(data);
+function loadSession(data,saved=null){
+
+ applyDetails(data);
+
+ token=data.token||token;
+
+ studentName=data.student_name||studentName;
+
+ studentId=data.student_id||studentId;
+
+ questions=Array.isArray(data.questions)
+  ?data.questions:[];
+
+ deadline=Date.parse(data.deadline_at);
+
+ if(!questions.length||!Number.isFinite(deadline)){
+
+  throw new Error("Invalid examination session data.");
+
+ }
+
+ answers={...(data.answers||{})};
+
+ if(saved){
+
+  visited=new Set(saved.visited||[]);
+
+  reviewed=new Set(saved.reviewed||[]);
+
+  if(saved.dirty!==false&&now()<deadline){
+
+   answers={...answers,...(saved.answers||{})};
+
+   // Preserve locally cleared answers.
+
+   if(saved.answers){
+
+    for(const id of Object.keys(answers)){
+
+     if(!Object.hasOwn(saved.answers,id)){
+
+      delete answers[id];
+
+     }
+
+    }
+
+   }
+
+   dirty=true;
+
+  }
+
+  current=Math.max(
+   0,
+   Math.min(
+    questions.length-1,
+    Number(saved.current)||0
+   )
+  );
+
+ }else{
+
+  current=0;
+  dirty=false;
+
+ }
+
+ for(const id of Object.keys(answers)){
+  visited.add(id);
+ }
+
+ finished=false;
+
+ updateHeaderStudent();
+
+ $("markingScheme").textContent=
+  "+"+(test.marks??1)+
+  " / −"+(test.negative??0)+" marks";
+
  showPage("examPage");
- persist();
+
  renderQuestion();
- tick();
+
+ persist();
+
+ if(dirty)queueSave();
+
 }
 
-function renderPalette(){
- const container = $("questionNumbers");
- container.replaceChildren();
+function getOptions(question){
 
- questions.forEach((q,i)=>{
-  const button = document.createElement("button");
+ const raw=question.options;
 
-  button.className = "number";
-  button.textContent = q.question_no || i+1;
+ if(Array.isArray(raw)){
 
-  if(answers[q.id])button.classList.add("answered");
-  if(reviewed.has(q.id))button.classList.add("review");
-  if(i===current)button.classList.add("current");
+  return raw.map(item=>{
 
-  button.onclick = ()=>goTo(i);
+   if(typeof item==="object"&&item!==null){
 
-  container.appendChild(button);
- });
+    return String(
+     item.text??item.value??item.option??""
+    );
 
- const attempted = attemptedCount();
+   }
 
- $("paletteSummary").textContent =
-  attempted+" / "+questions.length+" answered";
+   return String(item??"");
 
- $("progressFill").style.width =
-  (attempted/questions.length*100)+"%";
-}
+  });
 
-function attemptedCount(){
- return questions.filter(q=>letters.includes(answers[q.id])).length;
+ }
+
+ if(raw&&typeof raw==="object"){
+
+  return ["A","B","C","D"].map(letter=>
+   String(raw[letter]??raw[letter.toLowerCase()]??"")
+  );
+
+ }
+
+ return [];
+
 }
 
 function renderQuestion(){
- const q = questions[current];
+
+ const q=questions[current];
+
  if(!q)return;
 
- $("questionHeading").textContent =
+ visited.add(String(q.id));
+
+ $("questionPosition").textContent=
   "Question "+(current+1)+" of "+questions.length;
 
- $("questionMarks").textContent =
-  "+"+details.test.marks+" / -"+details.test.negative;
+ $("questionNumber").textContent=
+  "Question "+(q.question_no??current+1);
 
- $("questionText").textContent = q.question;
+ $("questionText").textContent=q.question;
 
- const optionsContainer = $("questionOptions");
- const buttonsContainer = $("answerButtons");
+ const options=getOptions(q);
 
- optionsContainer.replaceChildren();
- buttonsContainer.replaceChildren();
+ const letters=["A","B","C","D"];
 
- letters.forEach((letter,i)=>{
+ $("questionOptions").innerHTML=letters.map((letter,i)=>`
 
-  const value = Array.isArray(q.options)
-   ? q.options[i]
-   : q.options?.[letter];
+  <div class="option
+   ${answers[q.id]===letter?"selected":""}"
+   role="button"
+   tabindex="0"
+   data-option="${letter}">
 
-  const option = document.createElement("div");
-  option.className = "option";
+   <span class="option-letter">${letter}</span>
 
-  const label = document.createElement("span");
-  label.className = "option-letter";
-  label.textContent = letter+".";
+   <span>${esc(options[i]??"")}</span>
 
-  option.appendChild(label);
-  option.appendChild(document.createTextNode(String(value??"")));
+  </div>
 
-  if(answers[q.id]===letter){
-   option.classList.add("selected");
-  }
+ `).join("");
 
-  option.onclick = ()=>selectAnswer(letter);
-  optionsContainer.appendChild(option);
+ document.querySelectorAll("[data-option]").forEach(el=>{
 
-  const button = document.createElement("button");
-  button.className = "answer-button";
-  button.textContent = letter;
+  el.addEventListener("click",()=>{
 
-  if(answers[q.id]===letter){
-   button.classList.add("selected");
-  }
+   selectAnswer(el.dataset.option);
 
-  button.onclick = ()=>selectAnswer(letter);
-  buttonsContainer.appendChild(button);
- });
+  });
 
- $("prevButton").disabled = current===0;
+  el.addEventListener("keydown",event=>{
 
- $("nextButton").textContent =
-  current===questions.length-1 ? "Finish" : "Save & Next";
+   if(event.key==="Enter"||event.key===" "){
 
- $("reviewButton").textContent =
-  reviewed.has(q.id) ? "Remove Review" : "Mark for Review";
+    event.preventDefault();
 
- renderPalette();
-}
+    selectAnswer(el.dataset.option);
 
-function selectAnswer(letter){
- if(!examActive || submitting || serverNow()>=deadline)return;
-
- answers[questions[current].id] = letter;
- persist();
- renderQuestion();
- queueSave();
-}
-
-function clearAnswer(){
- if(!examActive || submitting || serverNow()>=deadline)return;
-
- delete answers[questions[current].id];
- persist();
- renderQuestion();
- queueSave();
-}
-
-function toggleReview(){
- if(!examActive || submitting)return;
-
- const id = questions[current].id;
-
- if(reviewed.has(id)){
-  reviewed.delete(id);
- }else{
-  reviewed.add(id);
- }
-
- persist();
- renderQuestion();
-}
-
-function goTo(index){
- if(index<0 || index>=questions.length || submitting)return;
-
- current = index;
- persist();
- renderQuestion();
- $("questionScroll").scrollTop = 0;
-}
-
-function move(step){
- if(step===1 && current===questions.length-1){
-  openSubmit();
-  return;
- }
- goTo(current+step);
-}
-
-function queueSave(){
- clearTimeout(saveTimer);
-
- $("saveStatus").textContent = "Saving answers...";
-
- saveTimer = setTimeout(()=>{
-  saveQueue = saveQueue.catch(()=>{}).then(async()=>{
-
-   if(!examActive || submitting)return;
-
-   const snapshot = {...answers};
-
-   try{
-    const data = await api("save",{
-     token,
-     answers:snapshot
-    });
-
-    if(data.finished){
-     showResult(data.result);
-     return;
-    }
-
-    $("saveStatus").textContent = data.success
-     ? "Answers saved to server"
-     : "Answers not saved. Check examination time.";
-
-   }catch{
-    $("saveStatus").textContent =
-     "Connection interrupted. Answers saved on this device.";
    }
 
   });
- },200);
+
+ });
+
+ renderAnswerSelection();
+
+ renderPalette();
+
+ $("previousButton").disabled=current===0;
+
+ $("nextButton").disabled=current===questions.length-1;
+
+ $("reviewButton").textContent=
+  reviewed.has(String(q.id))
+  ?"Remove Review Mark"
+  :"Mark for Review";
+
+ persist();
+
 }
 
-function openSubmit(){
- if(!examActive || submitting)return;
+function renderAnswerSelection(){
 
- $("mTotal").textContent = questions.length;
- $("mAttempted").textContent = attemptedCount();
- $("mUnanswered").textContent =
-  questions.length-attemptedCount();
+ const q=questions[current];
 
- hideError("submitError");
- $("submitModal").hidden = false;
+ if(!q)return;
+
+ const selected=answers[q.id];
+
+ document.querySelectorAll(".answer-button").forEach(btn=>{
+
+  btn.classList.toggle(
+   "selected",
+   btn.dataset.letter===selected
+  );
+
+ });
+
+ document.querySelectorAll("[data-option]").forEach(el=>{
+
+  el.classList.toggle(
+   "selected",
+   el.dataset.option===selected
+  );
+
+ });
+
 }
 
-function closeSubmit(){
- if(!submitting){
-  $("submitModal").hidden = true;
+function stats(){
+
+ const ids=questions.map(q=>String(q.id));
+
+ const attempted=ids.filter(id=>
+  ["A","B","C","D"].includes(answers[id])
+ ).length;
+
+ const visitedCount=ids.filter(id=>
+  visited.has(id)
+ ).length;
+
+ const reviewCount=ids.filter(id=>
+  reviewed.has(id)
+ ).length;
+
+ return {
+
+  total:questions.length,
+
+  attempted,
+
+  unattempted:questions.length-attempted,
+
+  visited:visitedCount,
+
+  notVisited:questions.length-visitedCount,
+
+  reviewed:reviewCount
+
+ };
+
+}
+
+function renderPalette(){
+
+ const s=stats();
+
+ $("paletteSummary").textContent=
+  "Answered: "+s.attempted+
+  " | Unanswered: "+s.unattempted+
+  " | Review: "+s.reviewed;
+
+ $("palette").innerHTML=questions.map((q,i)=>{
+
+  const id=String(q.id);
+
+  let classes="palette-button";
+
+  if(answers[id]){
+
+   classes+=" answered";
+
+  }else if(visited.has(id)){
+
+   classes+=" visited";
+
+  }
+
+  if(reviewed.has(id))classes+=" reviewed";
+
+  if(i===current)classes+=" current";
+
+  return `
+
+   <button class="${classes}"
+   onclick="goToQuestion(${i})">
+
+    ${esc(q.question_no??i+1)}
+
+   </button>
+
+  `;
+
+ }).join("");
+
+}
+
+function canEdit(){
+
+ return !finished&&!submitting&&
+  token&&now()<deadline;
+
+}
+
+function goToQuestion(index){
+
+ if(!canEdit())return;
+
+ if(index<0||index>=questions.length)return;
+
+ current=index;
+
+ renderQuestion();
+
+ $("questionPanel").scrollTop=0;
+
+}
+
+function selectAnswer(letter){
+
+ if(!canEdit())return;
+
+ if(!["A","B","C","D"].includes(letter))return;
+
+ const q=questions[current];
+
+ answers[q.id]=letter;
+
+ visited.add(String(q.id));
+
+ revision++;
+ dirty=true;
+
+ renderAnswerSelection();
+ renderPalette();
+
+ persist();
+
+ scheduleSave();
+
+}
+
+function clearAnswer(){
+
+ if(!canEdit())return;
+
+ const q=questions[current];
+
+ delete answers[q.id];
+
+ revision++;
+ dirty=true;
+
+ renderAnswerSelection();
+ renderPalette();
+
+ persist();
+
+ scheduleSave();
+
+}
+
+function toggleReview(){
+
+ if(!canEdit())return;
+
+ const id=String(questions[current].id);
+
+ if(reviewed.has(id)){
+
+  reviewed.delete(id);
+
+ }else{
+
+  reviewed.add(id);
+
  }
+
+ renderQuestion();
+
 }
 
-async function submitExam(){
- if(!examActive || submitting)return;
+function scheduleSave(){
 
- submitting = true;
  clearTimeout(saveTimer);
 
- $("submitModal").hidden = false;
- $("confirmSubmit").disabled = true;
- $("cancelSubmit").disabled = true;
- $("confirmSubmit").textContent = "Submitting...";
+ $("saveStatus").textContent="Saving...";
 
- hideError("submitError");
+ saveTimer=setTimeout(queueSave,200);
+
+}
+
+function queueSave(){
+
+ clearTimeout(saveTimer);
+
+ if(!token||finished||submitting||!dirty)return;
+
+ saveQueue=saveQueue.catch(()=>{}).then(async()=>{
+
+  if(finished||submitting||!dirty)return;
+
+  const snapshot={...answers};
+
+  const savedRevision=revision;
+
+  try{
+
+   const data=await api("save",{
+
+    token,
+
+    answers:snapshot
+
+   });
+
+   if(data.finished){
+
+    showResult(data.result);
+
+    return;
+
+   }
+
+   if(revision===savedRevision){
+
+    dirty=false;
+
+    persist();
+
+    $("saveStatus").textContent="All answers saved";
+
+   }
+
+  }catch{
+
+   dirty=true;
+
+   persist();
+
+   $("saveStatus").textContent=
+    "Not synced — retrying";
+
+  }
+
+ });
+
+ return saveQueue;
+
+}
+
+function confirmSubmission(){
+
+ if(!canEdit())return;
+
+ const s=stats();
+
+ $("submitSummary").innerHTML=infoHTML([
+
+  ["Total Questions",s.total],
+
+  ["Attempted",s.attempted],
+
+  ["Unattempted",s.unattempted],
+
+  ["Marked for Review",s.reviewed]
+
+ ]);
+
+ $("submitModal").hidden=false;
+
+}
+
+async function submitExam(automatic=false){
+
+ if(finished||submitting||!token)return;
+
+ submitting=true;
+
+ clearTimeout(saveTimer);
+
+ $("submitModal").hidden=true;
+
+ $("saveStatus").textContent="Submitting examination...";
 
  try{
+
   await saveQueue.catch(()=>{});
 
-  const data = await api("submit",{
+  if(finished)return;
+
+  const data=await api("submit",{
+
    token,
-   answers
+
+   answers:{...answers}
+
   });
 
-  if(!data.finished || !data.result){
-   throw new Error("Submission has not been confirmed.");
+  if(!data.result){
+
+   throw new Error("Submission result not received.");
+
   }
 
   showResult(data.result);
 
  }catch(error){
-  showError("submitError",
-   "Submission failed: "+error.message+
-   ". Your answers remain on this device. Please retry.");
 
-  retrySubmitAt = Date.now()+5000;
+  $("saveStatus").textContent=
+   "Submission pending — "+error.message;
+
+  if(!automatic){
+
+   alert(
+    "Submission could not be confirmed. "+
+    "Please retry when connected to the internet."
+   );
+
+  }
 
  }finally{
-  submitting = false;
-  $("confirmSubmit").disabled = false;
-  $("cancelSubmit").disabled = false;
-  $("confirmSubmit").textContent = "Yes, Submit";
+
+  submitting=false;
+
  }
+
 }
 
 function showResult(result){
- examActive = false;
+
+ if(!result){
+
+  throw new Error("Examination result unavailable.");
+
+ }
+
+ finished=true;
+
+ dirty=false;
+
  clearTimeout(saveTimer);
 
- $("submitModal").hidden = true;
- $("timer").textContent = "Completed";
+ $("submitModal").hidden=true;
+
+ $("timer").textContent="Completed";
+
  $("timer").classList.remove("danger");
 
- $("headerStudent").textContent = result.student_name;
- $("headerId").textContent = "ID: "+result.student_id;
+ studentName=result.student_name||studentName;
 
- $("resultStudent").textContent =
-  result.student_name+" | ID: "+result.student_id;
+ studentId=result.student_id||studentId;
 
- $("resultScore").textContent =
-  result.score+" / "+result.maximum_marks;
+ updateHeaderStudent();
 
- $("rTotal").textContent = result.total_questions;
- $("rAttempted").textContent = result.attempted;
- $("rUnanswered").textContent = result.unanswered;
- $("rCorrect").textContent = result.correct;
- $("rWrong").textContent = result.wrong;
+ $("finishStudent").textContent=
+  studentName+" | Student ID: "+studentId;
 
- const percentage = Number(result.maximum_marks)>0
-  ? Number(result.score)/Number(result.maximum_marks)*100
-  : 0;
+ const total=Number(result.total_questions??questions.length);
 
- $("rPercentage").textContent = percentage.toFixed(1)+"%";
+ const attempted=Number(
+  result.attempted??
+  (Number(result.correct||0)+Number(result.wrong||0))
+ );
+
+ const max=Number(result.maximum_marks??0);
+
+ const score=Number(result.score??0);
+
+ $("finalScore").textContent=
+  score+" / "+max;
+
+ $("finalPercentage").textContent=
+  max>0?(score/max*100).toFixed(2)+"%":"";
+
+ const items=[
+
+  ["Total Questions",total],
+
+  ["Attempted",attempted],
+
+  ["Unattempted",result.unanswered??total-attempted],
+
+  ["Correct",result.correct??0],
+
+  ["Wrong",result.wrong??0]
+
+ ];
+
+ const visitedCount=Math.min(
+  total,
+  Math.max(attempted,visited.size)
+ );
+
+ if(questions.length||visited.size){
+
+  items.push(
+   ["Visited (device record)",visitedCount],
+   ["Not Visited (device record)",total-visitedCount],
+   ["Marked for Review",reviewed.size]
+  );
+
+ }
+
+ $("resultGrid").innerHTML=items.map(([label,value])=>`
+
+  <div class="result-item">
+
+   <div>${esc(label)}</div>
+
+   <strong>${esc(value)}</strong>
+
+  </div>
+
+ `).join("");
+
+ try{
+
+  localStorage.setItem(storageKey,JSON.stringify({
+
+   token,
+
+   visited:[...visited],
+
+   reviewed:[...reviewed],
+
+   finished:true,
+
+   dirty:false
+
+  }));
+
+ }catch{}
 
  showPage("finishPage");
 
- // Keep only the session token for result recovery.
+}
+
+async function refreshExamDetails(){
+
+ if(syncing||token||finished||starting)return;
+
+ syncing=true;
+
  try{
-  localStorage.setItem(storageKey,JSON.stringify({token}));
- }catch{}
+
+  const data=await api("details",{
+
+   school_code:schoolCode,
+
+   test_slug:testSlug
+
+  });
+
+  applyDetails(data);
+
+  renderInfo();
+
+  updateStartButton();
+
+ }catch{
+
+  // The start request will still verify server time.
+
+ }finally{
+
+  syncing=false;
+
+ }
+
 }
 
 function tick(){
- const now = new Date(serverNow());
 
- $("dateDisplay").textContent =
-  now.toLocaleDateString("en-IN",{
+ const date=new Date(now());
+
+ $("headerDate").textContent=
+  date.toLocaleDateString("en-IN",{
+
    timeZone:"Asia/Kolkata",
-   day:"2-digit",month:"short",year:"numeric"
+
+   day:"2-digit",
+
+   month:"short",
+
+   year:"numeric"
+
   });
 
- $("timeDisplay").textContent =
-  now.toLocaleTimeString("en-IN",{
-   timeZone:"Asia/Kolkata"
+ $("headerTime").textContent=
+  date.toLocaleTimeString("en-IN",{
+
+   timeZone:"Asia/Kolkata",
+
+   hour:"2-digit",
+
+   minute:"2-digit",
+
+   second:"2-digit"
+
   })+" IST";
 
- if(examActive){
+ if(finished)return;
 
-  const remaining = deadline-serverNow();
+ if(!$("instructionsPage").hidden){
 
-  $("timer").textContent = formatTime(remaining);
-  $("timer").classList.toggle("danger",remaining<60000);
+  updateStartButton();
 
-  if(remaining<=0 && !submitting &&
-     Date.now()>=retrySubmitAt){
+ }
 
-   openSubmit();
-   submitExam();
+ if(!token){
+
+  if(
+   schoolCode&&testSlug&&
+   Date.now()-lastSync>30000&&
+   !$("instructionsPage").hidden
+  ){
+
+   lastSync=Date.now();
+
+   refreshExamDetails();
+
   }
 
- }else{
-  updateSchedule();
+  return;
+
  }
+
+ if(!deadline)return;
+
+ const remaining=deadline-now();
+
+ $("timer").textContent=formatDuration(remaining);
+
+ $("timer").classList.toggle(
+  "danger",
+  remaining<=60000
+ );
+
+ if(remaining<=0){
+
+  $("submitModal").hidden=true;
+
+  if(Date.now()-autoSubmitAt>5000){
+
+   autoSubmitAt=Date.now();
+
+   submitExam(true);
+
+  }
+
+ }
+
 }
 
 window.addEventListener("online",()=>{
- if(examActive){
-  if(serverNow()>=deadline){
-   submitExam();
-  }else{
-   queueSave();
-  }
+
+ if(finished||!token)return;
+
+ if(deadline&&now()>=deadline){
+
+  submitExam(true);
+
+ }else{
+
+  queueSave();
+
  }
+
 });
 
 window.addEventListener("beforeunload",event=>{
- if(examActive){
-  persist();
+
+ if(token&&!finished&&dirty){
+
   event.preventDefault();
-  event.returnValue = "";
+
+  event.returnValue="";
+
  }
+
 });
 
 setInterval(tick,500);
 
-// Retry saving periodically while the exam is active.
 setInterval(()=>{
- if(examActive && !submitting && serverNow()<deadline){
+
+ if(token&&!finished&&dirty&&now()<deadline){
+
   queueSave();
+
  }
+
 },15000);
 
-load();
+init();
 
 </script>
-
-<style media="print">
-header,.btn,.modal{display:none!important}
-body{background:white}
-main{padding:0}
-.card{box-shadow:none;border:0}
-</style>
 
 </body>
 </html>
