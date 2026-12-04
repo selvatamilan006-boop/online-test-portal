@@ -1294,6 +1294,11 @@ function renderInfo(){
  $("registrationInfo").innerHTML=infoHTML(items);
 
  $("instructionInfo").innerHTML=infoHTML(items);
+ let custom=$("v3Registration");if(!custom){custom=document.createElement("div");custom.id="v3Registration";$("studentId").after(custom);}
+ const fields=test.custom_fields||[];if(custom.dataset.schema!==JSON.stringify(fields)){custom.replaceChildren();custom.dataset.schema=JSON.stringify(fields);for(const f of fields){const label=document.createElement("label");label.textContent=f.label+(f.required?" *":"");const input=document.createElement(f.type==="dropdown"?"select":"input");input.dataset.fieldKey=f.key;input.required=!!f.required;input.style.cssText="display:block;width:100%;padding:10px;margin:6px 0 12px";if(f.type==="dropdown"){for(const value of ["",...f.choices]){const option=document.createElement("option");option.value=value;option.textContent=value||"Select";input.append(option);}}else{input.type=f.type==="number"?"number":"text";input.maxLength=500;if(f.type==="number")input.step="any";}label.append(input);custom.append(label);}}
+ let instructions=$("v3Instructions");if(!instructions){instructions=document.createElement("div");instructions.id="v3Instructions";instructions.style.whiteSpace="pre-wrap";$("instructionInfo").after(instructions);}
+ instructions.textContent=[test.instruction_language!=="tamil"?test.instructions_en:"",test.instruction_language!=="english"?test.instructions_ta:""].filter(Boolean).join("\n\n");
+
 
 }
 
@@ -1492,7 +1497,8 @@ async function startExam(){
 
    student_name:studentName,
 
-   student_id:studentId
+   student_id:studentId,
+   custom_responses:Object.fromEntries(Array.from(document.querySelectorAll("#v3Registration [data-field-key]")).map(el=>[el.dataset.fieldKey,el.value.trim()]))
 
   });
 
