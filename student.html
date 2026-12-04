@@ -620,6 +620,11 @@ input[type=text]{
 .header-right .timer{line-height:1.1}
 @media(max-height:650px){.question-panel{padding:10px;gap:6px}.question-text{font-size:17px;line-height:1.5;max-height:55%}.answer-panel{gap:4px;padding:6px}.answer-button{flex-basis:40px}.legend{padding:4px 10px;line-height:1.4}.exam-footer{padding:6px}.exam-toolbar{padding:6px}}
 @media(max-width:600px){.question-panel{gap:6px}.question-text{max-height:55%;line-height:1.5}.answer-button{flex-basis:43px}.exam-layout{grid-template-rows:minmax(0,1fr) min(120px,22dvh)}.palette-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.header-right{line-height:1.15}}
+
+/* V3: options grow with their content, independently of the answer palette. */
+#questionOptions .option {height:auto; min-height:0; flex:0 0 auto; align-items:flex-start;}
+#questionOptions .option > span:last-child {min-width:0; overflow-wrap:anywhere; white-space:pre-wrap;}
+#questionOptions {display:block;}
 </style>
 </head>
 
