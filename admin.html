@@ -291,6 +291,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
  <button class="nav" onclick="navigate('import',this)">PDF / Bulk Import</button>
  <button class="nav" onclick="navigate('results',this)">Scoreboard</button>
  <button class="nav" onclick="navigate('analytics',this)">Analytics</button>
+ <button class="nav" onclick="navigate('students',this)">Students</button>
  <button class="nav" onclick="navigate('settings',this)">School Settings</button>
 </aside>
 
@@ -351,6 +352,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
     </div>
    </div>
 
+   <label>Instruction language</label><select id="instructionLanguage"><option value="english">English</option><option value="tamil">Tamil</option><option value="bilingual">English and Tamil</option></select>
+   <label>English instructions</label><textarea id="instructionsEn" maxlength="10000"></textarea>
+   <label>தமிழ் வழிமுறைகள்</label><textarea id="instructionsTa" maxlength="10000"></textarea>
+   <label>Additional registration fields</label><div id="customFields"></div><button type="button" class="btn secondary" onclick="addCustomField()">+ Add field</button>
    <label>Scheduled Start Date and Time (IST)</label>
    <input id="examStart" type="datetime-local">
 
@@ -367,6 +372,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
  </div>
 </section>
 
+<section id="students" class="page" hidden><h1>Students</h1><div class="card"><form id="studentForm"><input type="hidden" id="studentRowId"><label>Student ID</label><input id="directoryId" maxlength="100" required><label>Full name</label><input id="directoryName" maxlength="150" required><label>Class</label><input id="directoryClass" maxlength="50"><div class="actions"><button class="btn" type="submit">Save student</button><button type="button" class="btn secondary" onclick="document.getElementById('studentForm').reset();document.getElementById('studentRowId').value=''">Clear</button></div></form></div><div class="card"><input id="directorySearch" placeholder="Search name, ID or class" oninput="renderDirectory()"><div id="directoryList"></div></div></section>
 <section id="exams" class="page" hidden>
  <h1>Manage Examinations</h1>
  <div class="card">
@@ -649,6 +655,7 @@ function navigate(page,button){
  if(page==="results")renderResults();
  if(page==="analytics")renderAnalytics();
  if(page==="settings")fillSettings();
+ if(page==="students")loadDirectory();
 }
 
 async function fetchAll(table,configure){
@@ -808,6 +815,7 @@ function renderDashboard(){
 
 function newExam(button){
  $("examForm").reset();
+ $("customFields").replaceChildren();
  $("editExamId").value="";
  $("examFormTitle").textContent="Create Examination";
  navigate("create",button);
@@ -833,6 +841,10 @@ $("examForm").addEventListener("submit",async event=>{
   const start=$("examStart").value;
 
   const payload={
+   instruction_language:$("instructionLanguage").value,
+   instructions_en:$("instructionsEn").value,
+   instructions_ta:$("instructionsTa").value,
+   custom_fields:collectCustomFields(),
    title:$("examTitle").value.trim(),
    slug:$("examSlug").value.trim(),
    school_standard:$("examStandard").value.trim(),
@@ -973,6 +985,11 @@ async function editExam(id){
   $("examMarks").value=e.marks;
   $("examNegative").value=e.negative;
   $("examStart").value=istInput(e.start_at);
+  $("instructionLanguage").value=e.instruction_language||"english";
+  $("instructionsEn").value=e.instructions_en||"";
+  $("instructionsTa").value=e.instructions_ta||"";
+  $("customFields").replaceChildren();
+  (e.custom_fields||[]).forEach(addCustomField);
 
   $("examFormTitle").textContent="Edit Examination";
   navigate("create");
@@ -1644,6 +1661,29 @@ $("settingsForm").addEventListener("submit",async event=>{
  }
 });
 
+let directory=[];
+function addCustomField(field={}){
+ if($("customFields").children.length>=20){notify("Maximum 20 fields",true);return;}
+ const row=document.createElement("div");row.className="card";
+ row.dataset.key=field.key||crypto.randomUUID();
+ row.innerHTML='<label>Field label</label><input class="fieldLabel" maxlength="100"><label>Type</label><select class="fieldType"><option value="text">Text</option><option value="number">Number</option><option value="dropdown">Dropdown</option></select><label>Dropdown choices (one per line)</label><textarea class="fieldChoices" maxlength="2000"></textarea><label><input class="fieldRequired" type="checkbox" style="width:auto"> Required</label><button type="button" class="btn danger">Remove</button>';
+ row.querySelector(".fieldLabel").value=field.label||"";
+ row.querySelector(".fieldType").value=field.type||"text";
+ row.querySelector(".fieldChoices").value=(field.choices||[]).join("\n");
+ row.querySelector(".fieldRequired").checked=!!field.required;
+ row.querySelector("button").onclick=()=>row.remove();$("customFields").append(row);
+}
+function collectCustomFields(){return Array.from($("customFields").children).map(row=>{
+ const label=row.querySelector(".fieldLabel").value.trim(),type=row.querySelector(".fieldType").value,choices=row.querySelector(".fieldChoices").value.split("\n").map(x=>x.trim()).filter(Boolean);
+ if(!label)throw Error("Enter a label for every custom field.");
+ if(type==="dropdown"&&(!choices.length||choices.length>30||choices.some(x=>x.length>100)))throw Error("Dropdown requires 1–30 choices, maximum 100 characters each.");
+ return {key:row.dataset.key,label,type,required:row.querySelector(".fieldRequired").checked,choices:type==="dropdown"?choices:[]};
+ });}
+async function loadDirectory(){try{directory=await fetchAll("students",q=>q.eq("school_id",school.id).order("full_name").order("id"));renderDirectory();}catch(e){notify(e.message,true);}}
+function renderDirectory(){const q=$("directorySearch").value.toLowerCase();$("directoryList").innerHTML=directory.filter(x=>[x.full_name,x.student_id,x.school_standard].join(" ").toLowerCase().includes(q)).map(x=>`<div class="question-card"><strong>${esc(x.full_name)}</strong><p>${esc(x.student_id)} · ${esc(x.school_standard||"")} · ${x.active?"Active":"Inactive"}</p><button class="btn secondary" onclick="editDirectory('${x.id}')">Edit</button> <button class="btn secondary" onclick="toggleDirectory('${x.id}')">${x.active?"Deactivate":"Activate"}</button></div>`).join("")||"No students found.";}
+function editDirectory(id){const x=directory.find(x=>x.id===id);if(!x)return;$("studentRowId").value=x.id;$("directoryId").value=x.student_id;$("directoryName").value=x.full_name;$("directoryClass").value=x.school_standard||"";}
+async function toggleDirectory(id){try{const x=directory.find(x=>x.id===id);if(!x)return;check((await db.from("students").update({active:!x.active}).eq("id",id).eq("school_id",school.id)).error);await loadDirectory();}catch(e){notify(e.message,true);}}
+$("studentForm").addEventListener("submit",async e=>{e.preventDefault();e.submitter.disabled=true;try{const id=$("studentRowId").value,p={student_id:$("directoryId").value.trim(),full_name:$("directoryName").value.trim(),school_standard:$("directoryClass").value.trim()};if(!p.student_id||!p.full_name)throw Error("Name and ID are required.");const r=id?await db.from("students").update(p).eq("id",id).eq("school_id",school.id):await db.from("students").insert({...p,school_id:school.id});check(r.error);e.target.reset();$("studentRowId").value="";await loadDirectory();notify("Student saved.");}catch(err){notify(err.message,true);}finally{e.submitter.disabled=false;}});
 init();
 </script>
 
