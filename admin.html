@@ -370,6 +370,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
    </div>
   </form>
  </div>
+ <div id="v3QuestionWorkspace"></div>
 </section>
 
 <section id="students" class="page" hidden><h1>Students</h1><div class="card"><form id="studentForm"><input type="hidden" id="studentRowId"><label>Student ID</label><input id="directoryId" maxlength="100" required><label>Full name</label><input id="directoryName" maxlength="150" required><label>Class</label><input id="directoryClass" maxlength="50"><div class="actions"><button class="btn" type="submit">Save student</button><button type="button" class="btn secondary" onclick="document.getElementById('studentForm').reset();document.getElementById('studentRowId').value=''">Clear</button></div></form></div><div class="card"><input id="directorySearch" placeholder="Search name, ID or class" oninput="renderDirectory()"><div id="directoryList"></div></div></section>
@@ -643,6 +644,9 @@ function istInput(value){
 }
 
 function navigate(page,button){
+ const host=$("v3QuestionWorkspace");
+ if(host){for(const id of ["questions","import"]){const section=$(id);if(page==="create"&&$("editExamId").value){host.append(section);}else if(section.parentElement===host){host.after(section);}}}
+
  document.querySelectorAll(".page").forEach(el=>{
   el.hidden=el.id!==page;
  });
@@ -651,6 +655,7 @@ function navigate(page,button){
  });
  if(button)button.classList.add("active");
 
+ if(page==="create"&&$("editExamId").value){$("questions").hidden=false;$("import").hidden=false;$("questionTest").value=$("editExamId").value;$("importTest").value=$("editExamId").value;loadQuestions();}
  if(page==="questions")loadQuestions();
  if(page==="results")renderResults();
  if(page==="analytics")renderAnalytics();
@@ -837,7 +842,7 @@ $("examForm").addEventListener("submit",async event=>{
  button.disabled=true;
 
  try{
-  const id=$("editExamId").value;
+  let id=$("editExamId").value;
   const start=$("examStart").value;
 
   const payload={
@@ -869,18 +874,21 @@ $("examForm").addEventListener("submit",async event=>{
    check(error);
 
   }else{
-   const {error}=await db.from("tests").insert({
+   const {data,error}=await db.from("tests").insert({
     ...payload,
     school_id:school.id,
     published:false
-   });
-
-   check(error);
+   }).select("id").single();
+   check(error);id=data.id;
   }
 
   await refreshAll();
-  navigate("exams");
-  notify("Examination saved successfully.");
+  $("editExamId").value=id;
+  $("examFormTitle").textContent="Edit Examination";
+  $("questionTest").value=id;
+  $("importTest").value=id;
+  navigate("create");
+  notify("Examination saved. Add or import questions below.");
 
  }catch(error){
   notify(error.message,true);
@@ -1236,6 +1244,7 @@ async function deleteQuestion(id){
 
 function openImport(){
  $("importTest").value=$("questionTest").value;
+ if(!$("create").hidden){$("import").scrollIntoView({behavior:"smooth"});return;}
  navigate("import");
 }
 
@@ -1400,7 +1409,7 @@ async function saveImportedQuestions(){
   renderImportPreview();
   $("questionTest").value=id;
   notify(payload.length+" questions imported successfully.");
-  navigate("questions");
+  if(!$("create").hidden){await loadQuestions();}else{navigate("questions");}
  }catch(error){notify(error.message,true);}
  finally{setImportBusy(false);}
 }
