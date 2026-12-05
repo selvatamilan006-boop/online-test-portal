@@ -768,7 +768,7 @@ th{background:#f8fafc;white-space:nowrap}
 
   <h2>Change Password</h2>
 
-  <form id="passwordForm">
+  <form id="passwordForm"><div id="superCaptcha"></div>
 
    <label>Current Password</label>
    <input id="currentPassword" type="password"
@@ -2154,7 +2154,7 @@ $("passwordForm").addEventListener("submit",async event=>{
 
    email:currentUser.email,
 
-   password:$("currentPassword").value
+   password:$("currentPassword").value, options:{captchaToken:window.turnstile?.getResponse()}
 
   });
 
@@ -2192,5 +2192,5 @@ $("passwordForm").addEventListener("submit",async event=>{
 init();
 </script>
 
-</body>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script><script>window.addEventListener('load',()=>{if(window.APP_CONFIG.CAPTCHA_SITE_KEY)window.turnstile?.render('#superCaptcha',{sitekey:window.APP_CONFIG.CAPTCHA_SITE_KEY});});</script></body>
 </html>

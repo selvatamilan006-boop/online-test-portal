@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Online Examination Portal</title>
 
-<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4"></script><script src="config.js"></script>
 
 <style>
 :root{
@@ -1003,8 +1003,9 @@ const params=new URLSearchParams(location.search);
 const schoolCode=(params.get("school")||"").trim();
 const testSlug=(params.get("test")||"").trim();
 
-const storageKey=
- "exam-session:"+schoolCode+":"+testSlug;
+const candidateAuth=window.supabase.createClient(window.APP_CONFIG.SUPABASE_URL,window.APP_CONFIG.SUPABASE_ANON_KEY,{auth:{storageKey:'v3-candidate-auth'}});
+const verifiedMode=params.get('verified')==='1';
+const storageKey= "exam-session:"+schoolCode+":"+testSlug+(verifiedMode?":verified":"");
 
 const apiUrl=
  window.APP_CONFIG.SUPABASE_URL.replace(/\/$/,"")+
@@ -1121,13 +1122,15 @@ async function api(action,payload={}){
 
  try{
 
+  const {data:{session}}=await candidateAuth.auth.getSession();
   const response=await fetch(apiUrl,{
 
    method:"POST",
 
    headers:{
     "Content-Type":"application/json",
-    "apikey":apiKey
+    "apikey":apiKey,
+    ...(session?{Authorization:"Bearer "+session.access_token}:{})
    },
 
    body:JSON.stringify({
@@ -1346,7 +1349,11 @@ async function init(){
   });
 
   applyDetails(details);
-
+  if(details.candidate){
+    $("studentName").value=details.candidate.name;
+    $("studentId").value=details.candidate.student_id;
+    $("studentName").readOnly=true; $("studentId").readOnly=true;
+  }
   renderInfo();
 
   if(examStatus==="closed"){

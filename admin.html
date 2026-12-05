@@ -352,7 +352,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere}
     </div>
    </div>
 
-   <label>Instruction language</label><select id="instructionLanguage"><option value="english">English</option><option value="tamil">Tamil</option><option value="bilingual">English and Tamil</option></select>
+   <label>Examination access</label><select id="accessType"><option value="legacy">Legacy (guest link)</option><option value="private">Private (own school login)</option><option value="public">Public (candidate login)</option></select><label>Instruction language</label><select id="instructionLanguage"><option value="english">English</option><option value="tamil">Tamil</option><option value="bilingual">English and Tamil</option></select>
    <label>English instructions</label><textarea id="instructionsEn" maxlength="10000"></textarea>
    <label>தமிழ் வழிமுறைகள்</label><textarea id="instructionsTa" maxlength="10000"></textarea>
    <label>Additional registration fields</label><div id="customFields"></div><button type="button" class="btn secondary" onclick="addCustomField()">+ Add field</button>
@@ -485,7 +485,7 @@ Answer: C"></textarea>
      <th>Correct</th>
      <th>Wrong</th>
      <th>Unanswered</th>
-     <th>Submitted</th>
+     <th>Submitted</th><th>Rank card</th>
     </tr>
    </thead>
    <tbody id="resultRows"></tbody>
@@ -494,11 +494,9 @@ Answer: C"></textarea>
 </section>
 
 <section id="analytics" class="page" hidden>
- <h1>Examination Analytics</h1>
- <div class="card">
-  <h2>Average Marks by Examination</h2>
-  <div id="analyticsContent"></div>
- </div>
+ <h1>Advanced Examination Analytics</h1>
+ <div class="card"><div class="row"><div class="field"><label for="anaMode">Analysis type</label><select id="anaMode" onchange="renderAnalytics()"><option value="test">Test-wise</option><option value="student">Student-wise</option><option value="class">Class-wise</option></select></div><div class="field"><label for="anaFilter">Filter</label><select id="anaFilter" onchange="renderAnalytics()"></select></div></div><div class="actions"><button class="btn secondary" onclick="refreshAll()">Refresh</button><button class="btn success" onclick="exportAnalytics()">Download Excel</button></div><p class="muted">Submitted attempts only. Student grouping uses the recorded student ID, not verified identity. Class refers to the examination standard, not the student's current directory class.</p></div>
+ <div id="anaStats" class="grid"></div><div class="card" id="analyticsContent"></div><div class="card" id="anaQuestions" hidden></div>
 </section>
 
 <section id="settings" class="page" hidden>
@@ -582,6 +580,7 @@ Answer: C"></textarea>
  </div>
 </div>
 
+<div id="studentAccountModal" class="modal" hidden><div class="modal-body"><h2>Student account</h2><p id="saName"></p><p id="saStatus" aria-live="polite"></p><form id="saForm" hidden><div id="saEmailWrap"><label for="saEmail">Email</label><input id="saEmail" type="email" maxlength="254" autocomplete="off"></div><label for="saPassword">Password (minimum 12 characters)</label><input id="saPassword" type="password" minlength="12" required autocomplete="new-password"><div class="actions"><button class="btn" id="saSubmit" type="submit">Create account</button></div></form><div class="actions"><button class="btn secondary" id="saToggle" hidden type="button">Deactivate account</button><button class="btn secondary" id="saClose" type="button">Close</button></div></div></div>
 <div id="toast" class="toast" hidden></div>
 
 <script>
@@ -645,7 +644,7 @@ function istInput(value){
 
 function navigate(page,button){
  const host=$("v3QuestionWorkspace");
- if(host){for(const id of ["questions","import"]){const section=$(id);if(page==="create"&&$("editExamId").value){host.append(section);}else if(section.parentElement===host){host.after(section);}}}
+ if(host){for(const id of ["questions","import"]){const section=$(id);if(page==="create"&&$("editExamId").value){host.append(section);}else if(section.parentElement===host){host.closest("main").append(section);}}}
 
  document.querySelectorAll(".page").forEach(el=>{
   el.hidden=el.id!==page;
@@ -812,7 +811,7 @@ function renderDashboard(){
    <strong>${esc(e.title)}</strong>
    <p class="muted">${esc(e.school_standard)} · ${esc(e.minutes)} minutes</p>
    <span class="badge ${e.published?"live":""}">
-    ${e.published?"Published":"Draft"}
+    ${e.permanently_closed?"Permanently closed":e.published?"Published":"Draft"}
    </span>
   </div>
  `).join("")||"No examinations created.";
@@ -846,6 +845,7 @@ $("examForm").addEventListener("submit",async event=>{
   const start=$("examStart").value;
 
   const payload={
+   access_type:$("accessType").value,
    instruction_language:$("instructionLanguage").value,
    instructions_en:$("instructionsEn").value,
    instructions_ta:$("instructionsTa").value,
@@ -934,7 +934,7 @@ function renderExams(){
     </div>
     <div>
      <span class="badge ${e.published?"live":""}">
-      ${e.published?"Published":"Draft"}
+      ${e.permanently_closed?"Permanently closed":e.published?"Published":"Draft"}
      </span>
     </div>
    </div>
@@ -944,16 +944,22 @@ function renderExams(){
     <button class="btn secondary" onclick="editExam('${e.id}')">Edit</button>
     <button class="btn secondary" onclick="manageQuestions('${e.id}')">Questions</button>
     <button class="btn ${e.published?"secondary":"success"}"
-     onclick="togglePublish('${e.id}')">
+     onclick="togglePublish('${e.id}')" ${e.permanently_closed&&!e.published?"disabled":""}>
      ${e.published?"Unpublish":"Publish"}
     </button>
     <button class="btn secondary" onclick="viewResults('${e.id}')">Results</button>
+    <button class="btn secondary" onclick="toggleSheet('${e.id}')">${e.release_answer_sheet?'Withdraw answer sheets':'Authorize answer sheets'}</button>
     <button class="btn danger" onclick="deleteExam('${e.id}')">Delete</button>
    </div>
   </div>
  `).join("")||"<p>No examinations available.</p>";
 }
 
+async function toggleSheet(id){
+ const e=exams.find(x=>x.id===id); if(!e)return;
+ if(!confirm(e.release_answer_sheet?'Withdraw access to answer sheets?':'Authorize answer sheets? Students can access them only after global closure and finalization.'))return;
+ try{const {data,error}=await db.from('tests').update({release_answer_sheet:!e.release_answer_sheet}).eq('id',id).eq('school_id',school.id).select('id').single();check(error);if(!data)throw new Error('Update denied');await refreshAll();notify('Answer sheet setting updated.');}catch(error){notify(error.message,true);}
+}
 function studentLink(id){
  const e=exams.find(x=>x.id===id);
  if(!e)throw new Error("Examination not found.");
@@ -993,6 +999,7 @@ async function editExam(id){
   $("examMarks").value=e.marks;
   $("examNegative").value=e.negative;
   $("examStart").value=istInput(e.start_at);
+  $("accessType").value=e.access_type||"legacy";
   $("instructionLanguage").value=e.instruction_language||"english";
   $("instructionsEn").value=e.instructions_en||"";
   $("instructionsTa").value=e.instructions_ta||"";
@@ -1012,6 +1019,7 @@ async function togglePublish(id){
   const e=exams.find(x=>x.id===id);
 
   if(!e.published){
+   if(e.permanently_closed)throw new Error("This examination is permanently closed.");
    const {count,error}=await db.from("questions")
     .select("id",{count:"exact",head:true})
     .eq("school_id",school.id)
@@ -1027,7 +1035,7 @@ async function togglePublish(id){
    }
   }
 
-  if(!confirm(e.published?"Unpublish this examination?":"Publish this examination?"))return;
+  if(!confirm(e.published?"Unpublish this examination? If any candidate has started, it cannot be republished.":"Publish this examination?"))return;
 
   const {error}=await db.from("tests")
    .update({published:!e.published})
@@ -1456,7 +1464,7 @@ function renderResults(){
  $("rLowest").textContent=scores.length?Math.min(...scores):0;
  $("rAverage").textContent=average(scores).toFixed(2);
 
- $("resultRows").innerHTML=resultData.map(a=>`
+ $("resultRows").innerHTML=resultData.map((a,i)=>`
   <tr>
    <td>${a.rank}</td>
    <td>${esc(a.student_name)}</td>
@@ -1465,9 +1473,21 @@ function renderResults(){
    <td>${esc(a.correct)}</td>
    <td>${esc(a.wrong)}</td>
    <td>${esc(a.unanswered)}</td>
-   <td>${esc(fmt(a.submitted_at))}</td>
+   <td>${esc(fmt(a.submitted_at))}</td><td><button class="btn secondary" onclick="openRankCard(${i})">Rank card</button></td>
   </tr>
- `).join("")||'<tr><td colspan="8">No submitted results found.</td></tr>';
+ `).join("")||'<tr><td colspan="9">No submitted results found.</td></tr>';
+}
+
+
+function openRankCard(index){
+ const a=resultData[index], e=exams.find(x=>x.id===a?.test_id);
+ if(!a||!e)return notify("Result not found.",true);
+ const total=anaTotal(a), max=total*Number(e.marks), answered=Number(a.correct)+Number(a.wrong);
+ const count=attempts.filter(x=>x.test_id===e.id).length;
+ const rows=[["Student",a.student_name],["Student ID",a.student_id],["Class",e.school_standard],["Rank",`${a.rank} of ${count}`],["Score",`${a.score} / ${max}`],["Percentage",max>0?anaFmt(100*Number(a.score)/max)+"%":"N/A"],["Correct",a.correct],["Wrong",a.wrong],["Unanswered",a.unanswered],["Accuracy",answered?anaFmt(100*Number(a.correct)/answered)+"%":"N/A"],["Submitted",fmt(a.submitted_at)]];
+ const w=window.open("","_blank");if(!w)return notify("Allow popups to open the rank card.",true);
+ w.opener=null;
+ w.document.open();w.document.write(`<!doctype html><html lang="en"><meta charset="utf-8"><title>Student Rank Card</title><style>body{font:16px Arial,sans-serif;color:#14263d;margin:32px auto;max-width:680px;padding:16px}article{border:2px solid #14263d;padding:30px;border-radius:12px}h1,h2{text-align:center}table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #ddd}button{padding:12px;margin-bottom:16px}small{display:block;margin-top:24px}@media print{button{display:none}body{margin:0}article{break-inside:avoid}}</style><button id="print">Print / Save as PDF</button><article><h2>${esc(school.name)}</h2><h1>Student Rank Card</h1><h2>${esc(e.title)}</h2><table>${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</table><small>Rank among submitted attempts for this examination. Equal scores share the same rank. Identity is based on recorded examination details.</small></article></html>`);w.document.close();w.document.getElementById("print").onclick=()=>w.print();
 }
 
 function exportRows(){
@@ -1549,32 +1569,37 @@ function exportPDF(){
  }
 }
 
-function renderAnalytics(){
- const values=exams.map(e=>{
-  const rows=attempts.filter(a=>a.test_id===e.id);
-
-  return {
-   title:e.title,
-   count:rows.length,
-   average:average(rows.map(a=>a.score))
-  };
- });
-
- const max=Math.max(1,...values.map(v=>v.average));
-
- $("analyticsContent").innerHTML=values.map(v=>`
-  <div class="analytics-item">
-   <strong>${esc(v.title)}</strong>
-   <p class="muted">
-    ${v.count} submitted attempts |
-    Average marks: ${v.average.toFixed(2)}
-   </p>
-   <div class="bar">
-    <div class="bar-fill" style="width:${Math.max(0,v.average/max*100)}%"></div>
-   </div>
-  </div>
- `).join("")||"No examination data available.";
+let anaModePrevious="", anaExport=[], anaQuestionExport=[], anaRevision=0;
+function anaID(a){return String(a.student_id||"").trim().toLowerCase();}
+function anaTotal(a){return Number(a.correct)+Number(a.wrong)+Number(a.unanswered);}
+function anaPct(a,e){const max=anaTotal(a)*Number(e?.marks);return max>0?100*Number(a.score)/max:null;}
+function anaFmt(n){return n===null||!Number.isFinite(n)?"—":n.toFixed(2);}
+function anaAvg(ns){const v=ns.filter(n=>n!==null&&Number.isFinite(n));return v.length?average(v):null;}
+function anaTable(headers,rows){return '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
+function anaBars(rows){return rows.map(([label,value])=>`<div class="analytics-item"><strong>${esc(label)}</strong><span class="muted"> · ${esc(anaFmt(value))}%</span><div class="bar"><div class="bar-fill" style="width:${Math.max(0,Math.min(100,value||0))}%"></div></div></div>`).join('');}
+async function renderAnalytics(){
+ const revision=++anaRevision, mode=$("anaMode").value, filter=$("anaFilter"), previous=mode===anaModePrevious?filter.value:"";anaModePrevious=mode;
+ const em=new Map(exams.map(e=>[e.id,e])), all=attempts.filter(a=>em.has(a.test_id));
+ const students=new Map();for(const a of all){if(!students.has(anaID(a)))students.set(anaID(a),a.student_name+" ("+a.student_id+")");}
+ const choices=mode==="test"?exams.map(e=>[e.id,e.title]):mode==="student"?[...students]:[...new Set(exams.map(e=>e.school_standard||"Unspecified"))].sort().map(x=>[x,x]);
+ filter.replaceChildren(new Option("All", ""),...choices.map(([v,l])=>new Option(l,v)));if(choices.some(([v])=>v===previous))filter.value=previous;
+ const selected=filter.value, rows=all.filter(a=>!selected||(mode==="test"?a.test_id===selected:mode==="student"?anaID(a)===selected:(em.get(a.test_id).school_standard||"Unspecified")===selected));
+ const pct=a=>anaPct(a,em.get(a.test_id)), ps=rows.map(pct).filter(x=>x!==null&&Number.isFinite(x)), correct=rows.reduce((n,a)=>n+Number(a.correct),0), answered=rows.reduce((n,a)=>n+Number(a.correct)+Number(a.wrong),0);
+ $("anaStats").innerHTML=[["Submitted attempts",rows.length],["Distinct student IDs",new Set(rows.map(anaID)).size],["Average score %",anaFmt(anaAvg(ps))],["Answer accuracy %",anaFmt(answered?100*correct/answered:null)]].map(([l,v])=>`<div class="stat">${esc(l)}<strong>${esc(v)}</strong></div>`).join('');
+ const groups=new Map();for(const a of rows){const e=em.get(a.test_id),key=mode==="student"?anaID(a):mode==="class"?(e.school_standard||"Unspecified"):e.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(a);}
+ const headers=[mode==="student"?"Student (recorded ID)":mode==="class"?"Exam class":"Examination","Attempts","Distinct IDs","Average %","Highest %","Lowest %","Accuracy %"];
+ const bars=[], data=[];for(const [key,g] of groups){const label=mode==="student"?students.get(key):mode==="class"?key:em.get(key).title, values=g.map(pct).filter(x=>x!==null&&Number.isFinite(x)), avg=anaAvg(values), c=g.reduce((n,a)=>n+Number(a.correct),0), d=g.reduce((n,a)=>n+Number(a.correct)+Number(a.wrong),0);bars.push([label,avg]);data.push([label,g.length,new Set(g.map(anaID)).size,anaFmt(avg),anaFmt(values.length?Math.max(...values):null),anaFmt(values.length?Math.min(...values):null),anaFmt(d?100*c/d:null)]);}
+ anaExport=[headers,...data];anaQuestionExport=[];$("anaQuestions").hidden=true;$("anaQuestions").replaceChildren();
+ let html=data.length?anaTable(headers,data)+anaBars(bars):'<p>No submitted attempts match this filter.</p>';
+ if(mode==="student"&&selected){const h=["Examination","Submitted","Score","Score %","Correct","Wrong","Unanswered"];const detail=[...rows].sort((a,b)=>Date.parse(a.submitted_at)-Date.parse(b.submitted_at)).map(a=>[em.get(a.test_id).title,fmt(a.submitted_at),a.score,anaFmt(pct(a)),a.correct,a.wrong,a.unanswered]);html+='<h2>Performance history</h2>'+anaTable(h,detail)+anaBars([...rows].sort((a,b)=>Date.parse(a.submitted_at)-Date.parse(b.submitted_at)).map(a=>[em.get(a.test_id).title,pct(a)]));anaExport.push([],h,...detail);}
+ if(mode==="test"&&selected){const h=["Score band","Attempts"], bands=[["Below 0%",0],["0–<25%",0],["25–<50%",0],["50–<75%",0],["75–100%",0],["Above 100%",0]];for(const v of ps)bands[v<0?0:v<25?1:v<50?2:v<75?3:v<=100?4:5][1]++;html+='<h2>Score distribution</h2>'+anaTable(h,bands);anaExport.push([],h,...bands);}
+ if(mode==="class"&&selected){const h=["Rank","Recorded student ID","Name","Attempts","Average %"], grouped=new Map();for(const a of rows){const k=anaID(a);if(!grouped.has(k))grouped.set(k,[]);grouped.get(k).push(a);}const sorted=[...grouped].map(([k,g])=>({k,g,p:anaAvg(g.map(pct))})).filter(x=>x.p!==null).sort((a,b)=>b.p-a.p);let rank=0,last=null;const detail=sorted.map((x,i)=>{if(x.p!==last)rank=i+1;last=x.p;return [rank,x.g[0].student_id,x.g[0].student_name,x.g.length,anaFmt(x.p)];});html+='<h2>Class ranking by average percentage</h2><p class="muted">Different students may have attempted different examinations; this is not a common-paper rank.</p>'+anaTable(h,detail);anaExport.push([],h,...detail);}
+ $("analyticsContent").innerHTML=html;
+ if(mode!=="test"||!selected||!rows.length)return;
+ $("anaQuestions").hidden=false;$("anaQuestions").textContent="Loading question analysis…";
+ try{const qs=await fetchAll("questions",q=>q.eq("school_id",school.id).eq("test_id",selected).order("question_no").order("id"));if(revision!==anaRevision)return;const h=["Question","Correct","Wrong","Unanswered","Accuracy %"];const detail=qs.map(q=>{let c=0,w=0,u=0;for(const a of rows){const v=a.answers?.[q.id];if(!letters.includes(v))u++;else if(v===q.answer)c++;else w++;}return [q.question_no,c,w,u,anaFmt(c+w?100*c/(c+w):null)];});$("anaQuestions").innerHTML='<h2>Question-wise performance</h2>'+anaTable(h,detail);anaQuestionExport=[h,...detail];}catch(e){if(revision===anaRevision)$("anaQuestions").textContent="Question analysis unavailable: "+e.message;}
 }
+function exportAnalytics(){try{if(anaExport.length<2)throw Error("No analytics to export.");const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet([[school.name],...anaExport]),"Analytics");if(anaQuestionExport.length)XLSX.utils.book_append_sheet(book,XLSX.utils.aoa_to_sheet(anaQuestionExport),"Questions");XLSX.writeFile(book,"V3-Analytics.xlsx");}catch(e){notify(e.message,true);}}
 
 function fillSettings(){
  $("settingsName").value=school.name;
@@ -1689,11 +1714,32 @@ function collectCustomFields(){return Array.from($("customFields").children).map
  return {key:row.dataset.key,label,type,required:row.querySelector(".fieldRequired").checked,choices:type==="dropdown"?choices:[]};
  });}
 async function loadDirectory(){try{directory=await fetchAll("students",q=>q.eq("school_id",school.id).order("full_name").order("id"));renderDirectory();}catch(e){notify(e.message,true);}}
-function renderDirectory(){const q=$("directorySearch").value.toLowerCase();$("directoryList").innerHTML=directory.filter(x=>[x.full_name,x.student_id,x.school_standard].join(" ").toLowerCase().includes(q)).map(x=>`<div class="question-card"><strong>${esc(x.full_name)}</strong><p>${esc(x.student_id)} · ${esc(x.school_standard||"")} · ${x.active?"Active":"Inactive"}</p><button class="btn secondary" onclick="editDirectory('${x.id}')">Edit</button> <button class="btn secondary" onclick="toggleDirectory('${x.id}')">${x.active?"Deactivate":"Activate"}</button></div>`).join("")||"No students found.";}
+function renderDirectory(){const q=$("directorySearch").value.toLowerCase();$("directoryList").innerHTML=directory.filter(x=>[x.full_name,x.student_id,x.school_standard].join(" ").toLowerCase().includes(q)).map(x=>`<div class="question-card"><strong>${esc(x.full_name)}</strong><p>${esc(x.student_id)} · ${esc(x.school_standard||"")} · ${x.active?"Active":"Inactive"}</p><button class="btn secondary" onclick="editDirectory('${x.id}')">Edit</button> <button class="btn secondary" onclick="toggleDirectory('${x.id}')">${x.active?"Deactivate":"Activate"}</button> <button class="btn" onclick="openStudentAccount('${x.id}')">Manage account</button></div>`).join("")||"No students found.";}
 function editDirectory(id){const x=directory.find(x=>x.id===id);if(!x)return;$("studentRowId").value=x.id;$("directoryId").value=x.student_id;$("directoryName").value=x.full_name;$("directoryClass").value=x.school_standard||"";}
 async function toggleDirectory(id){try{const x=directory.find(x=>x.id===id);if(!x)return;check((await db.from("students").update({active:!x.active}).eq("id",id).eq("school_id",school.id)).error);await loadDirectory();}catch(e){notify(e.message,true);}}
 $("studentForm").addEventListener("submit",async e=>{e.preventDefault();e.submitter.disabled=true;try{const id=$("studentRowId").value,p={student_id:$("directoryId").value.trim(),full_name:$("directoryName").value.trim(),school_standard:$("directoryClass").value.trim()};if(!p.student_id||!p.full_name)throw Error("Name and ID are required.");const r=id?await db.from("students").update(p).eq("id",id).eq("school_id",school.id):await db.from("students").insert({...p,school_id:school.id});check(r.error);e.target.reset();$("studentRowId").value="";await loadDirectory();notify("Student saved.");}catch(err){notify(err.message,true);}finally{e.submitter.disabled=false;}});
 init();
+
+let saId=null, saAccount=null, saBusy=false;
+async function saRequest(action,extra={}){
+ const {data,error}=await db.auth.getSession();check(error);
+ if(!data.session)throw new Error("Sign in again.");
+ const response=await fetch(window.APP_CONFIG.SUPABASE_URL+"/functions/v1/manage-student-account",{method:"POST",headers:{"Content-Type":"application/json",apikey:window.APP_CONFIG.SUPABASE_ANON_KEY,Authorization:"Bearer "+data.session.access_token},body:JSON.stringify({action,student_record_id:saId,...extra})});
+ const result=await response.json();if(!response.ok||!result.success)throw new Error(result.error||"Account request failed");return result;
+}
+function saLock(b){saBusy=b;for(const id of ["saSubmit","saToggle","saClose","saEmail","saPassword"])$(id).disabled=b;}
+async function saRefresh(){
+ saAccount=null;$("saForm").hidden=true;$("saToggle").hidden=true;$("saStatus").textContent="Loading account...";
+ const a=await saRequest("status");saAccount=a;
+ $("saStatus").textContent=a.exists?(a.active?"Application access enabled":"Application access disabled")+" · "+(a.email||""):"No account created.";
+ $("saEmailWrap").hidden=a.exists;$("saEmail").required=!a.exists;$("saEmail").value="";$("saPassword").value="";
+ $("saSubmit").textContent=a.exists?"Reset password":"Create account";
+ $("saToggle").hidden=!a.exists;$("saToggle").textContent=a.active?"Deactivate account":"Activate account";$("saForm").hidden=false;
+}
+async function openStudentAccount(id){if(saBusy)return;const student=directory.find(x=>x.id===id);if(!student)return;saId=id;$("saName").textContent=student.full_name+" · "+student.student_id;$("studentAccountModal").hidden=false;saLock(true);try{await saRefresh();}catch(e){$("saStatus").textContent=e.message;}finally{saLock(false);}}
+$("saClose").onclick=()=>{if(saBusy)return;$("saPassword").value="";$("studentAccountModal").hidden=true;saId=null;saAccount=null;};
+$("saForm").onsubmit=async e=>{e.preventDefault();if(saBusy||!saAccount)return;const password=$("saPassword").value; if(password.length<12||new TextEncoder().encode(password).length>72){notify("Password must be 12 characters minimum and 72 bytes maximum.",true);return;}if(saAccount.exists&&!confirm("Reset this student's password?"))return;saLock(true);try{const r=await saRequest(saAccount.exists?"reset_password":"create",{email:$("saEmail").value.trim(),password});notify(r.message);await saRefresh();}catch(e){notify(e.message,true);}finally{$("saPassword").value="";saLock(false);}};
+$("saToggle").onclick=async()=>{if(saBusy||!saAccount?.exists)return;const active=!saAccount.active;if(!confirm(active?"Activate this account?":"Disable application access for this account?"))return;saLock(true);try{const r=await saRequest("set_active",{active});notify(r.message);await saRefresh();}catch(e){notify(e.message,true);}finally{saLock(false);}};
 </script>
 
 <style media="print">

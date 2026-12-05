@@ -41,7 +41,7 @@ class="error hidden">
 </div>
 
 
-<form id="loginForm">
+<form id="loginForm"><div id="adminCaptcha"></div>
 
 
 <div class="form-group">
@@ -149,11 +149,36 @@ function showError(message) {
 }
 
 
+let captchaWidget = null;
+function renderCaptcha() {
+ if (captchaWidget !== null || !document.getElementById('adminCaptcha')) return;
+ try {
+  if (!window.APP_CONFIG.CAPTCHA_SITE_KEY || !window.turnstile) throw new Error('Security check unavailable. Reload the page.');
+  captchaWidget = window.turnstile.render('#adminCaptcha', {sitekey:window.APP_CONFIG.CAPTCHA_SITE_KEY});
+ } catch (e) { showError(e.message); }
+}
+if (document.readyState === 'complete') renderCaptcha();
+else window.addEventListener('load', renderCaptcha, {once:true});
+function captcha() {
+ if (captchaWidget === null || !window.turnstile) throw new Error('Security check unavailable. Reload the page.');
+ const token = window.turnstile.getResponse(captchaWidget);
+ if (!token) throw new Error('Complete the security check.');
+ return token;
+}
+function resetCaptcha() {
+ if (captchaWidget !== null && window.turnstile) {
+  try { window.turnstile.reset(captchaWidget); } catch { showError('Security check unavailable. Reload the page.'); }
+ }
+}
+let submitting = false;
+
 form.addEventListener(
 "submit",
 async function(event) {
 
     event.preventDefault();
+    if (submitting) return;
+    submitting = true;
 
     errorBox.classList.add(
         "hidden"
@@ -186,7 +211,7 @@ async function(event) {
         await supabase.auth
         .signInWithPassword({
             email,
-            password
+            password, options:{captchaToken:captcha()}
         });
 
 
@@ -260,6 +285,8 @@ async function(event) {
             "Login failed."
         );
 
+        resetCaptcha();
+        submitting = false;
         loginBtn.disabled =
             false;
 
@@ -272,5 +299,5 @@ async function(event) {
 
 </script>
 
-</body>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script></body>
 </html>
